@@ -1,0 +1,42 @@
+# Secrets and local environment (never commit)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+SERVER.txt
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+env/
+*.egg-info/
+.coverage
+htmlcov/
+
+# Django runtime data
+staticfiles/
+media/
+data/
+*.sqlite3
+*.log
+
+# Database dumps / backups
+*.sql
+*.sql.gz
+*.dump
+*.bak
+
+# Frontend
+node_modules/
+dist/
+.vite/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: "PF"; src: url("{{ font_regular }}"); font-weight: normal; }
+  @font-face { font-family: "PF"; src: url("{{ font_bold }}"); font-weight: bold; }
+  @page { size: A4; margin: 14mm 12mm 16mm 12mm;
+    @bottom-right { content: "Page " counter(page) " of " counter(pages); font-family: "PF"; font-size: 8pt; color: #333; } }
+  * { box-sizing: border-box; }
+  body { font-family: "PF", "DejaVu Sans", sans-serif; font-size: 9pt; color: #111; margin: 0; }
+  /* Mixed Persian/English text: each cell picks its direction from its own content. */
+  td, th, .text { unicode-bidi: plaintext; text-align: start; }
+  .header { display: table; width: 100%; margin-bottom: 8px; }
+  .header > div { display: table-cell; vertical-align: middle; }
+  .logo { width: 22%; height: 60px; }
+  .logo img { max-height: 56px; max-width: 120px; }
+  .logo.right { text-align: right; }
+  .placeholder { display: inline-block; width: 60px; height: 50px; border: 1px dashed #bbb; color: #bbb; font-size: 7pt; text-align: center; line-height: 50px; }
+  .center { text-align: center; }
+  h1 { font-size: 16pt; margin: 0; letter-spacing: .5px; }
+  .center .sub { font-size: 9.5pt; margin-top: 2px; text-align: center; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+  .grid td { border: 1px solid #9aa3ad; padding: 4px 6px; }
+  .grid td.k { font-weight: bold; width: 18%; }
+  .list th { background: #e8ecf0; font-weight: bold; border: 1px solid #9aa3ad; padding: 4px 6px; }
+  .list td { border: 1px solid #9aa3ad; padding: 4px 6px; }
+  .list td.n { text-align: right; width: 24px; }
+  .list td.rev { text-align: right; width: 34px; }
+  h2 { font-size: 11pt; margin: 12px 0 4px; padding-bottom: 3px; border-bottom: 2px solid #2d4f6c; color: #1f3446; }
+  .remarks { border: 1px solid #9aa3ad; min-height: 34px; padding: 6px; white-space: pre-wrap; margin-bottom: 18px; }
+  .signs { display: table; width: calc(100% + 24px); border-spacing: 12px 0; margin-left: -12px; }
+  .sign { display: table-cell; width: 33%; border: 1px solid #9aa3ad; padding: 6px 8px; height: 110px; vertical-align: top; position: relative; }
+  .sign .t { font-weight: bold; font-size: 8pt; border-bottom: 1px solid #ccc; padding-bottom: 4px; }
+  .sign .img { height: 52px; text-align: center; }
+  .sign .img img { max-height: 50px; max-width: 140px; }
+  .sign .line { border-top: 1.5px solid #222; padding-top: 3px; font-size: 8pt; }
+  .footer { margin-top: 12px; border-top: 1px solid #ccc; padding-top: 4px; font-size: 8pt; color: #555; display: table; width: 100%; }
+  .footer > div { display: table-cell; }
+  .footer .r { text-align: right; }
+  .draft { position: fixed; top: 40%; left: 15%; font-size: 90pt; color: rgba(200, 0, 0, .12); transform: rotate(-30deg); font-weight: bold; }
+</style>
+</head>
+<body>
+{% if draft %}<div class="draft">DRAFT</div>{% endif %}
+<div class="header">
+  <div class="logo">{% if logo_left %}<img src="{{ logo_left }}">{% else %}<span class="placeholder">LOGO</span>{% endif %}</div>
+  <div class="center"><h1>{{ title }}</h1><div class="sub text">{{ subtitle }}</div></div>
+  <div class="logo right">{% if logo_right %}<img src="{{ logo_right }}">{% else %}<span class="placeholder">LOGO</span>{% endif %}</div>
+</div>
+
+<table class="grid">
+  <tr><td class="k">Transmittal No.</td><td>{{ number }}</td><td class="k">Date</td><td>{{ date }}</td></tr>
+  <tr><td class="k">To</td><td>{{ to }}</td><td class="k">From</td><td>{{ from }}</td></tr>
+  <tr><td class="k">Attention</td><td>{{ attention }}</td><td class="k">Purpose</td><td>{{ purpose }}</td></tr>
+  <tr><td class="k">Project</td><td>{{ s.project.name }}</td><td class="k">Discipline</td><td>{{ discipline }}</td></tr>
+</table>
+
+<table class="list">
+  <tr><th style="width:12%">Rev</th><th style="width:25%">Issue</th><th style="width:25%">Date</th><th>Description</th></tr>
+  <tr><td>{{ s.revision.code }}</td><td>{{ s.revision.issue }}</td><td>{{ date }}</td><td>{{ rev_description }}</td></tr>
+</table>
+
+<h2>Documents</h2>
+<table class="list">
+  <thead><tr><th>#</th><th>Doc. No.</th><th>Title</th><th>Discipline</th><th>Type</th><th>Rev</th></tr></thead>
+  <tbody>
+  {% for i in s.items %}
+    <tr><td class="n">{{ forloop.counter }}</td><td>{{ i.document_number }}</td><td>{{ i.title }}</td><td>{{ i.discipline }}</td><td>{{ i.document_type }}</td><td class="rev">{{ i.revision_code }}</td></tr>
+  {% endfor %}
+  <tr><td colspan="6" style="font-weight:bold">Total: {{ s.items|length }} document{{ s.items|length|pluralize }}</td></tr>
+  </tbody>
+</table>
+
+<h2>Remarks</h2>
+<div class="remarks text">{{ remarks }}</div>
+
+<div class="signs">
+  <div class="sign"><div class="t">ISSUED BY</div><div class="img">{% if signature %}<img src="{{ signature }}">{% endif %}</div><div class="line text">{{ issued_line }}</div></div>
+  <div class="sign"><div class="t">{{ recipient_label }}</div><div class="img"></div><div class="line">Name / Date</div></div>
+  <div class="sign"><div class="t">APPROVED BY</div><div class="img"></div><div class="line">Name / Date</div></div>
+</div>
+
+<div class="footer"><div class="text">{{ footer_left }}</div><div class="r text">{{ footer_right }}</div></div>
+</body>
+</html>

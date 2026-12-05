@@ -1,0 +1,23 @@
+# TODO
+- [ ] Upload the real logos (left/right) and the signature in Project → Transmittals & distribution → PDF logos & signature
+- [ ] Confirm the meaning of the transmittal revision block (DECISIONS #31)
+- [ ] Review the default review results and workflow templates (Project → Workflows), then activate them
+- [ ] Install Pango (WeasyPrint) on the production server if not using Docker
+- [ ] Decide whether the default **document** numbering should follow the sample (one counter per project, 3 digits); transmittals already do
+- [ ] Phase 7: "Final Book" export (handover package: all selected-revision files with real names in a folder structure, index/MDR, checksum manifest, background job, audited)
+- [ ] Define attachment retention/purge policy and a checksum verification command
+- [ ] Decide storage target for production (local disk, mounted file server, or S3) and back it up together with the database
+- [ ] Benchmark MDR list/search with 100k documents / 500k revisions; add FULLTEXT or indexes if needed
+- [ ] Verify a large import and a 200 MB upload on the real server (worker + proxy timeouts)
+- [ ] Antivirus scanner integration (hook: ATTACHMENT_SCANNER)
+- [ ] Run `seed_engineering_defaults` for projects created before Phase 2
+- [ ] Run `docker compose up --build` with the MariaDB compose file and report issues
+- [ ] Run the backend test suite against MariaDB 11.4 (tested on 10.11 only)
+- [ ] Review default permission sets of the 13 roles (projects/defaults.py)
+- [ ] Confirm decisions 14 and 15 in DECISIONS.md (project creation, shared directory)
+- [ ] Run Celery worker + beat (Linux/Docker) or `manage.py run_periodic --loop` (Windows) on the server and verify reminders/escalations
+- [ ] Configure SMTP (`EMAIL_URL`, `NOTIFICATION_EMAIL_ENABLED=true`, `APP_BASE_URL`) if e-mail notifications are wanted
+- [ ] Browser end-to-end test of workflow + procurement on the server
+- [ ] Decide write-lock rules for archived/completed projects
+- [ ] Code-split frontend bundle
+- [ ] Revisit token storage (httpOnly cookie) in Phase 8
