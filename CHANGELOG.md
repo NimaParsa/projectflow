@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.0 deployment fixes (2026-12-10, after the first real cPanel installation)
+- `backend/cpanel_setup.sh`: one-command install/update/repair on cPanel (checks virtualenv, Python, safe location outside public_html and domain document roots; creates data folders; rewrites passenger_wsgi.py that cPanel overwrites; installs packages; writes .env with a random secret and URL-encoded DB password via a hidden prompt; migrate, collectstatic, restart, pmis_doctor; prints the cron lines).
+- Release zip: `manage.py` defaults to `config.settings.cpanel`.
+- cPanel guide rewritten (second edition) with the lessons of the first installation and a troubleshooting list of the errors met.
+
 ## 1.0.0 - Phases 6, 7, 8 (2026-12-10)
 ### Added (Phase 6 - Technical Queries)
 - `tq` app: technical queries with numbering (`TQ-{SEQUENCE}`, 4 digits, editable rule), discipline / package / purchase package, raised-by and assigned-to company/user, priority, cost and schedule impact, related documents, attachments.

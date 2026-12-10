@@ -1,539 +1,390 @@
 ﻿راهنمای کامل راه‌اندازی ProjectFlow PMIS روی هاست cPanel با MariaDB
-نسخهٔ برنامه: 1.0.0 (فازهای ۰ تا ۸)      تاریخ راهنما: ۲۰۲۶-۱۲-۱۰
+نسخهٔ برنامه: 1.0.0        ویرایش دوم راهنما: ۲۰۲۶-۱۲-۱۰ (بعد از نصب واقعی روی pmis.zarrinparsa.ir)
 =====================================================================
 
-این راهنما قدم‌به‌قدم است. هر مرحله را به ترتیب انجام دهید و قبل از رفتن به مرحلهٔ بعد،
-«بررسی» آخر همان مرحله را چک کنید. هر جا نوشته شده CPUSER، نام کاربری cPanel خودتان را بگذارید
-(همان نامی که با آن وارد cPanel می‌شوید، مثلاً hamidco).
-هر جا نوشته شده pmis.example.com، آدرس واقعی (ساب‌دامین) خودتان را بگذارید.
+این راهنما بر اساس نصب واقعی روی هاست نوشته شده و همهٔ اشتباه‌هایی که بار اول پیش آمد در آن اصلاح شده است.
+بیشتر کارهای Terminal را یک اسکریپت (cpanel_setup.sh) انجام می‌دهد، پس دستورهای کمی باید تایپ کنید.
+
+قانون‌های طلایی (قبل از شروع بخوانید)
+-----------------------------------
+ ۱. هر جا در این راهنما نوشته شده CPUSER، نام کاربری cPanel خودتان را بنویسید (روی سرور فعلی: nimapars).
+    هر جا نوشته شده DOMAIN، آدرس ساب‌دامین برنامه را بنویسید (روی سرور فعلی: pmis.zarrinparsa.ir).
+    این کلمه‌ها را عیناً کپی نکنید؛ بار اول خطای «Access denied ... CPUSER_pmis» از همین بود.
+ ۲. کد برنامه نباید داخل public_html و نه داخل پوشهٔ ساب‌دامین (مثل /home/CPUSER/DOMAIN) باشد؛
+    آن پوشه‌ها از اینترنت قابل دسترسی‌اند. جای درست:  /home/CPUSER/pmis
+ ۳. هر بار که Terminal را باز می‌کنید، اول «دستور ورود به محیط» را بزنید (بخش ۴). اگر ابتدای خط
+    ((backend:3.11)) نبود، یعنی وارد محیط نشده‌اید و خطای «python: command not found» یا «No module named ...» می‌گیرید.
+ ۴. در Terminal دستورها را یکی‌یکی بزنید. وقتی دستوری سؤال می‌پرسد (رمز، نام کاربری و ...)، فقط جواب را تایپ کنید
+    و چیز دیگری paste نکنید؛ بار اول همین باعث خراب شدن فایل .env شد.
+ ۵. رمزها (دیتابیس، مدیر سیستم) را هیچ‌وقت در چت یا ایمیل نفرستید. اگر رمزی جایی دیده شد، فوراً عوضش کنید.
+ ۶. بعد از ساختن اپلیکیشن در Setup Python App، دیگر آن را حذف و دوباره نسازید. cPanel موقع ساختن، فایل
+    passenger_wsgi.py را با نسخهٔ خودش عوض می‌کند و برنامه «Internal Server Error» می‌دهد. (اگر مجبور شدید،
+    بعدش اسکریپت را دوباره اجرا کنید؛ بخش ۵.)
 
 فهرست
-  ۰. پیش‌نیازها (قبل از خرید/تحویل هاست چک کنید)
+  ۰. پیش‌نیازها و برگهٔ مقادیر
   ۱. ساخت ساب‌دامین
-  ۲. ساخت دیتابیس MariaDB و کاربر آن
-  ۳. آپلود و باز کردن فایل برنامه
-  ۴. ساخت اپلیکیشن پایتون (Setup Python App)
-  ۵. نصب کتابخانه‌ها
-  ۶. ساخت فایل تنظیمات .env
-  ۷. ساخت جدول‌ها، فایل‌های ثابت و کاربر مدیر
-  ۸. راه‌اندازی مجدد و اولین تست
-  ۹. فعال کردن SSL (https)
-  ۱۰. Cron Job ها (خیلی مهم)
-  ۱۱. اولین ورود و تنظیمات داخل برنامه
+  ۲. ساخت دیتابیس
+  ۳. آپلود فایل برنامه
+  ۴. ساخت اپلیکیشن پایتون
+  ۵. اجرای اسکریپت نصب
+  ۶. ساخت کاربر مدیر سیستم
+  ۷. راه‌اندازی مجدد و اولین ورود
+  ۸. SSL (https)
+  ۹. Cron Job ها
+  ۱۰. PDF (در صورت هشدار)
+  ۱۱. تنظیمات داخل برنامه
   ۱۲. پشتیبان‌گیری و بازگردانی
-  ۱۳. انتقال اطلاعات از سرور ویندوزی فعلی (در صورت نیاز)
-  ۱۴. به‌روزرسانی برنامه به نسخهٔ جدید
-  ۱۵. عیب‌یابی (خطاهای رایج و راه‌حل)
-  ۱۶. خلاصهٔ مسیرها و دستورها (برگهٔ تقلب)
+  ۱۳. انتقال اطلاعات از یک سرور دیگر
+  ۱۴. نصب نسخهٔ جدید برنامه (به‌روزرسانی)
+  ۱۵. عیب‌یابی (شامل خطاهایی که بار اول دیدیم)
+  ۱۶. برگهٔ تقلب سرور فعلی
 
 
 ---------------------------------------------------------------------
-۰. پیش‌نیازها
+۰. پیش‌نیازها و برگهٔ مقادیر
 ---------------------------------------------------------------------
-از پشتیبانی هاست بپرسید یا در cPanel خودتان چک کنید:
+روی هاست باید این‌ها باشد (از پشتیبانی هاست بپرسید):
+  [ ] در cPanel، بخش Software: «Setup Python App» (هاست‌های CloudLinux)
+  [ ] پایتون 3.10 یا بالاتر (سرور فعلی: 3.11.18)
+  [ ] MariaDB 10.6 یا بالاتر (سرور فعلی: 11.4.13)
+  [ ] Terminal در cPanel یا دسترسی SSH
+  [ ] Cron Jobs
+  [ ] فضای دیسک کافی برای فایل‌های مدارک و بکاپ‌ها
 
-  [ ] در cPanel گزینهٔ «Setup Python App» وجود دارد (در بخش Software).
-      بدون این گزینه برنامه روی هاست اشتراکی اجرا نمی‌شود. (این گزینه در هاست‌های CloudLinux هست.)
-  [ ] نسخهٔ پایتون 3.10 یا بالاتر قابل انتخاب است (پیشنهاد: 3.12 یا 3.11).
-      برنامه با Django 5.2 نوشته شده و روی 3.9 و پایین‌تر کار نمی‌کند.
-  [ ] MariaDB نسخهٔ 10.6 یا بالاتر (پیشنهاد 10.11 یا 11.x). نسخه را در صفحهٔ اول cPanel
-      (ستون راست، Server Information) یا در phpMyAdmin می‌بینید.
-  [ ] «Terminal» در cPanel فعال باشد (بخش Advanced) یا دسترسی SSH داشته باشید.
-      اگر هیچ‌کدام نیست، از پشتیبانی بخواهید Terminal را فعال کنند؛ چند دستور فقط از ترمینال اجرا می‌شود.
-  [ ] Cron Jobs در دسترس باشد (تقریباً همیشه هست).
-  [ ] فضای دیسک: حداقل 2 گیگ برای برنامه + به اندازهٔ حجم فایل‌های مدارک + فضای بکاپ.
-      مدارک مهندسی سریع حجیم می‌شوند؛ پلنی با فضای کافی بگیرید.
-  [ ] حافظهٔ RAM اپلیکیشن (در CloudLinux به آن LVE می‌گویند) حداقل 1 گیگ. با 512 مگ هم بالا می‌آید
-      ولی گزارش‌های سنگین و Final Book ممکن است قطع شوند.
-
-نکتهٔ مهم دربارهٔ PDF:
-  ساخت PDF (ترنسمیتال، گزارش PDF) به کتابخانهٔ سیستمی Pango نسخهٔ 1.44 به بالا نیاز دارد.
-  روی بیشتر هاست‌های جدید (AlmaLinux/CloudLinux 8 و 9) هست. اگر نبود، برنامه کار می‌کند و فقط
-  دکمه‌های PDF پیام «ساخت PDF روی این سرور در دسترس نیست» می‌دهند؛ خروجی Excel و CSV همیشه کار می‌کند.
-  در مرحلهٔ ۸ با دستور pmis_doctor این را چک می‌کنیم.
-
-چیزهایی که لازم ندارید:
-  Docker، Redis، Node.js، nginx جداگانه، دسترسی root. همه چیز داخل هاست اشتراکی کار می‌کند.
-
-فایل لازم:
-  projectflow-cpanel-1.0.0.zip  (در پوشهٔ C:\PMIS Project)
-  داخل آن:
-    projectflow-cpanel-1.0.0/backend/        کد سرور (Django)
-    projectflow-cpanel-1.0.0/frontend_dist/  رابط کاربری آماده (از قبل ساخته شده؛ روی سرور Node لازم نیست)
+فایل لازم: projectflow-cpanel-1.0.0.zip (در C:\PMIS Project). داخل آن:
+    projectflow-cpanel-1.0.0/backend/        کد سرور + اسکریپت cpanel_setup.sh
+    projectflow-cpanel-1.0.0/frontend_dist/  رابط کاربری آماده
     projectflow-cpanel-1.0.0/guides/         راهنماها
+
+قبل از شروع این برگه را پر کنید (ستون دوم = سرور فعلی، برای نمونه):
+    نام کاربری cPanel (CPUSER) ........ nimapars
+    آدرس برنامه (DOMAIN) ............. pmis.zarrinparsa.ir
+    نام دیتابیس ...................... CPUSER_pmis         → nimapars_pmis
+    کاربر دیتابیس .................... CPUSER_pmisuser     → nimapars_pmisuser
+    نسخهٔ پایتون ..................... 3.11
+    رمز دیتابیس و رمز مدیر سیستم ...... فقط پیش خودتان یادداشت کنید
 
 
 ---------------------------------------------------------------------
 ۱. ساخت ساب‌دامین
 ---------------------------------------------------------------------
-برنامه باید روی ریشهٔ یک دامنه یا ساب‌دامین باشد (مثل https://pmis.example.com)
-و نه در یک پوشهٔ فرعی (مثل example.com/pmis). بنابراین یک ساب‌دامین جدا بسازید:
-
-  1) cPanel → Domains (یا Subdomains) → Create A New Domain
-  2) Domain:  pmis.example.com
-  3) Document Root را هرچه پیشنهاد داد بگذارید (مثلاً pmis.example.com). از آن استفاده نمی‌کنیم
-     ولی باید وجود داشته باشد.
-  4) Submit
-
-بررسی: در لیست دامنه‌ها pmis.example.com دیده شود. (اگر DNS دامنه دست خود هاست نیست،
-یک رکورد A برای pmis به IP هاست در پنل دامنه بسازید.)
+برنامه باید روی ریشهٔ یک ساب‌دامین باشد (https://DOMAIN) و نه در زیرپوشه (example.com/pmis).
+  cPanel → Domains → Create A New Domain → Domain: DOMAIN
+  Document Root را همان که پیشنهاد می‌دهد بگذارید (مثلاً /home/CPUSER/DOMAIN). این پوشه خالی می‌ماند؛
+  هیچ فایلی از برنامه را داخلش نگذارید.  → Submit
 
 
 ---------------------------------------------------------------------
-۲. ساخت دیتابیس MariaDB و کاربر آن
+۲. ساخت دیتابیس
 ---------------------------------------------------------------------
-  1) cPanel → Databases → MySQL® Database Wizard  (در cPanel اسمش MySQL است ولی همان MariaDB است)
-  2) Step 1 – نام دیتابیس:  pmis
-     cPanel خودش پیشوند می‌گذارد، نام نهایی می‌شود:  CPUSER_pmis   ← یادداشت کنید
-  3) Step 2 – نام کاربر:  pmisuser   ← نام نهایی: CPUSER_pmisuser
-     رمز: با دکمهٔ Password Generator یک رمز قوی بسازید و یادداشت کنید.
-     پیشنهاد: رمزی بسازید که فقط حرف و عدد داشته باشد (بدون @ : / # ? %) تا در مرحلهٔ ۶ دردسر نداشته باشید.
-  4) Step 3 – تیک ALL PRIVILEGES را بزنید → Make Changes.
-
-  5) تنظیم کاراکترست (برای فارسی و ایموجی الزامی است):
-     cPanel → phpMyAdmin → در ستون چپ روی CPUSER_pmis کلیک کنید → تب SQL → این را بنویسید و Go بزنید:
+  1) cPanel → Databases → MySQL® Database Wizard
+     Step 1: نام دیتابیس  pmis      (cPanel خودش می‌کند CPUSER_pmis)
+     Step 2: کاربر  pmisuser        (می‌شود CPUSER_pmisuser)
+             رمز را با Password Generator بسازید و یادداشت کنید.
+     Step 3: تیک ALL PRIVILEGES → Make Changes
+  2) کاراکترست فارسی: cPanel → phpMyAdmin → در ستون چپ روی دیتابیس CPUSER_pmis کلیک → تب SQL.
+     این دستور را بنویسید، CPUSER را با نام کاربری خودتان عوض کنید، Go بزنید:
 
        ALTER DATABASE CPUSER_pmis CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
-     (CPUSER را با نام خودتان عوض کنید.)
+     مثال سرور فعلی:
+       ALTER DATABASE nimapars_pmis CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
-  بررسی: در phpMyAdmin تب Operations دیتابیس، Collation باید utf8mb4_unicode_ci باشد.
-  نسخهٔ MariaDB را هم در صفحهٔ اول phpMyAdmin (Database server → Server version) ببینید؛ باید 10.6+ باشد.
+     باید پیام سبز موفقیت ببینید.
 
 
 ---------------------------------------------------------------------
-۳. آپلود و باز کردن فایل برنامه
+۳. آپلود فایل برنامه
 ---------------------------------------------------------------------
-ساختار نهایی پوشه‌ها در Home هاست (خارج از public_html) این‌طور می‌شود:
-
+ساختار نهایی:
   /home/CPUSER/
      pmis/
         backend/          ← کد سرور (Application root)
         frontend_dist/    ← رابط کاربری
-        static/           ← در مرحلهٔ ۷ خودکار ساخته می‌شود
-     pmis_files/          ← فایل‌های مدارک آپلودی (خیلی مهم؛ در بکاپ هست)
-     pmis_cache/          ← کش
-     pmis_logs/           ← لاگ‌ها
-     pmis_backups/        ← بکاپ‌های شبانه
+        static/           ← خودکار ساخته می‌شود
+     pmis_files/  pmis_cache/  pmis_logs/  pmis_backups/   ← خودکار ساخته می‌شوند
+     DOMAIN/              ← پوشهٔ ساب‌دامین؛ خالی بماند
 
-مراحل:
-  1) cPanel → File Manager → وارد پوشهٔ Home شوید (/home/CPUSER) – نه public_html.
-  2) یک پوشه به اسم pmis بسازید (+ Folder).
-  3) وارد pmis شوید → Upload → فایل projectflow-cpanel-1.0.0.zip را آپلود کنید.
-  4) روی zip راست‌کلیک → Extract → مسیر /home/CPUSER/pmis → Extract Files.
-     یک پوشهٔ projectflow-cpanel-1.0.0 ساخته می‌شود.
-  5) وارد projectflow-cpanel-1.0.0 شوید، پوشه‌های backend و frontend_dist را انتخاب کنید →
-     Move → مقصد /home/CPUSER/pmis
-  6) پوشهٔ خالی projectflow-cpanel-1.0.0 و فایل zip را حذف کنید (اختیاری؛ پوشهٔ guides را اگر خواستید نگه دارید).
-  7) در /home/CPUSER این چهار پوشه را بسازید:  pmis_files   pmis_cache   pmis_logs   pmis_backups
+  1) cPanel → File Manager → پوشهٔ Home (/home/CPUSER). مراقب باشید داخل public_html یا پوشهٔ DOMAIN نباشید.
+  2) پوشهٔ جدید: pmis  → واردش شوید → Upload → projectflow-cpanel-1.0.0.zip
+  3) روی zip راست‌کلیک → Extract → مسیر /home/CPUSER/pmis
+  4) وارد projectflow-cpanel-1.0.0 شوید، backend و frontend_dist را انتخاب کنید → Move → /home/CPUSER/pmis
+  5) پوشهٔ خالی projectflow-cpanel-1.0.0 و فایل zip را حذف کنید.
 
-  بررسی: فایل /home/CPUSER/pmis/backend/manage.py و /home/CPUSER/pmis/frontend_dist/index.html وجود داشته باشند.
-
-  هشدار امنیتی: هیچ‌کدام از این پوشه‌ها نباید داخل public_html باشند.
-  همچنین نباید داخل پوشهٔ Document Root ساب‌دامین (مثلاً /home/CPUSER/pmis.example.com) باشند؛
-  آن پوشه از اینترنت قابل دسترسی است.
+  بررسی: این دو فایل باید وجود داشته باشند:
+     /home/CPUSER/pmis/backend/cpanel_setup.sh
+     /home/CPUSER/pmis/frontend_dist/index.html
 
 
 ---------------------------------------------------------------------
-۴. ساخت اپلیکیشن پایتون (Setup Python App)
+۴. ساخت اپلیکیشن پایتون
 ---------------------------------------------------------------------
-  1) cPanel → Software → Setup Python App → CREATE APPLICATION
-  2) فیلدها:
-       Python version:            3.12 (یا بالاترین 3.10+ موجود)
-       Application root:          pmis/backend
-       Application URL:           pmis.example.com   (و مسیر بعد از آن را خالی بگذارید)
+  cPanel → Software → Setup Python App → CREATE APPLICATION
+       Python version:            3.11 (یا بالاترین 3.10+ موجود)
+       Application root:          pmis/backend           ← دقیقاً همین؛ نه DOMAIN/backend
+       Application URL:           DOMAIN                 (کادر مسیر بعد از آن خالی)
        Application startup file:  passenger_wsgi.py
        Application Entry point:   application
        Passenger log file:        /home/CPUSER/pmis_logs/passenger.log
-  3) CREATE را بزنید.
+  → CREATE
 
-  4) مهم: cPanel ممکن است یک passenger_wsgi.py پیش‌فرض روی فایل ما بنویسد.
-     در File Manager فایل /home/CPUSER/pmis/backend/passenger_wsgi.py را باز کنید (Edit).
-     محتوایش باید دقیقاً این باشد (اگر نیست، جایگزین کنید و Save):
+  بالای صفحهٔ اپلیکیشن یک خط با عنوان «Enter to the virtual environment» هست، به این شکل:
 
-       import os
-       import sys
+       source /home/CPUSER/virtualenv/pmis/backend/3.11/bin/activate && cd /home/CPUSER/pmis/backend
 
-       BASE = os.path.dirname(os.path.abspath(__file__))
-       if BASE not in sys.path:
-           sys.path.insert(0, BASE)
+  این «دستور ورود به محیط» است؛ کپی و یادداشت کنید. (سرور فعلی:
+       source /home/nimapars/virtualenv/pmis/backend/3.11/bin/activate && cd /home/nimapars/pmis/backend )
 
-       os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings.cpanel")
-
-       from config.wsgi import application  # noqa: E402,F401
-
-  5) بالای صفحهٔ اپلیکیشن، یک دستور با این شکل نشان داده می‌شود (Enter to the virtual environment):
-
-       source /home/CPUSER/virtualenv/pmis/backend/3.12/bin/activate && cd /home/CPUSER/pmis/backend
-
-     این خط را کپی و جایی یادداشت کنید. در مراحل بعد به آن «دستور ورود به محیط» می‌گوییم.
-     عدد 3.12 همان نسخهٔ پایتونی است که انتخاب کردید.
+  نکته: cPanel الان فایل passenger_wsgi.py ما را با نسخهٔ خودش عوض کرده است. نگران نباشید؛ اسکریپت بخش ۵ درستش می‌کند.
+  دکمهٔ «Run Pip Install» این صفحه را نزنید؛ اسکریپت این کار را می‌کند.
 
 
 ---------------------------------------------------------------------
-۵. نصب کتابخانه‌ها
+۵. اجرای اسکریپت نصب
 ---------------------------------------------------------------------
-  1) cPanel → Advanced → Terminal  (یا با SSH وصل شوید)
-  2) «دستور ورود به محیط» را بچسبانید و Enter بزنید. ابتدای خط باید (pmis/backend:3.12) نمایش داده شود.
-  3) این دو دستور را اجرا کنید:
+  1) cPanel → Advanced → Terminal
+  2) «دستور ورود به محیط» را بزنید. ابتدای خط باید ((backend:3.11)) شود.
+  3) این دستور را بزنید (DOMAIN را با آدرس خودتان عوض کنید):
 
-       pip install --upgrade pip
-       pip install -r requirements/cpanel.txt
+       bash cpanel_setup.sh DOMAIN
 
-     چند دقیقه طول می‌کشد. در پایان باید «Successfully installed ...» ببینید.
+     مثال سرور فعلی:
+       bash cpanel_setup.sh pmis.zarrinparsa.ir
 
-  4) مطمئن شوید manage.py از تنظیمات cPanel استفاده می‌کند (در فایل zip نسخه‌های جدید از قبل درست است):
+  اسکریپت این کارها را خودش انجام می‌دهد:
+     - چک می‌کند داخل محیط پایتون هستید، پایتون 3.10+ است، و کد در جای امن است (نه public_html، نه پوشهٔ ساب‌دامین)
+     - پوشه‌های pmis_files, pmis_cache, pmis_logs, pmis_backups را می‌سازد
+     - passenger_wsgi.py و manage.py را برای cPanel درست می‌کند
+     - کتابخانه‌ها را نصب می‌کند (چند دقیقه)
+     - فایل تنظیمات .env را می‌سازد (فقط اگر وجود نداشته باشد) با کلید امنیتی تصادفی
+     - جدول‌های دیتابیس و فایل‌های ثابت را می‌سازد، برنامه را ری‌استارت و سلامت را چک می‌کند
+     - در آخر دو خط Cron مخصوص سرور شما را چاپ می‌کند
 
-       sed -i 's/config.settings.dev/config.settings.cpanel/' manage.py
-       grep settings manage.py
+  سه سؤال از شما می‌پرسد:
+       Database name [CPUSER_pmis]:          اگر همان است، فقط Enter
+       Database user [CPUSER_pmisuser]:      اگر همان است، فقط Enter
+       Database password (not shown while typing):  رمز دیتابیس را تایپ یا paste کنید و Enter.
+                                             هنگام تایپ چیزی نمایش داده نمی‌شود؛ طبیعی است.
+  رمز می‌تواند هر کاراکتری (حتی # و @) داشته باشد؛ اسکریپت خودش آن را درست کدگذاری می‌کند.
 
-     خروجی باید config.settings.cpanel را نشان دهد. بدون این، خطای «Did you install mysqlclient?» می‌گیرید.
+  در پایان باید ببینید:  Everything required is in place.  و بعد بخش «Done. Next steps».
+  دو هشدار در این مرحله طبیعی است:
+     [WARN] periodic jobs ... never      ← بعد از بخش ۹ درست می‌شود
+     [WARN] PDF engine ...               ← اگر آمد، بخش ۱۰
+  اگر اسکریپت با ERROR قرمز متوقف شد، متن خطا خودش می‌گوید چه کنید؛ اگر نه، بخش ۱۵.
 
-  توضیح: فایل requirements/cpanel.txt به جای mysqlclient از PyMySQL استفاده می‌کند تا روی هاست
-  اشتراکی (که کامپایلر C ندارد) بدون خطا نصب شود. لازم نیست کاری بکنید؛ خودکار انتخاب می‌شود.
-
-  اگر خطای حافظه یا Killed دیدید: دستور را با  pip install --no-cache-dir -r requirements/cpanel.txt  تکرار کنید.
-
-  (نکته: دکمهٔ «Run Pip Install» در صفحهٔ Python App فقط requirements.txt را می‌شناسد؛ از ترمینال استفاده کنید.)
-
-
----------------------------------------------------------------------
-۶. ساخت فایل تنظیمات .env
----------------------------------------------------------------------
-  1) در Terminal (داخل محیط) یک کلید امنیتی بسازید:
-
-       python -c "import secrets; print(secrets.token_urlsafe(50))"
-
-     خروجی (یک رشتهٔ طولانی) را کپی کنید.
-
-  2) فایل نمونه را کپی کنید:
-
-       cp .env.example .env
-
-  3) در File Manager، فایل /home/CPUSER/pmis/backend/.env را Edit کنید.
-     (اگر فایل‌های نقطه‌دار را نمی‌بینید: Settings بالای File Manager → Show Hidden Files.)
-     این مقادیر را تنظیم کنید:
-
-       DJANGO_SECRET_KEY=<رشته‌ای که در قدم 1 ساختید>
-       DJANGO_ALLOWED_HOSTS=pmis.example.com
-       CSRF_TRUSTED_ORIGINS=https://pmis.example.com
-       APP_BASE_URL=https://pmis.example.com
-       DATABASE_URL=mysql://CPUSER_pmisuser:رمز_دیتابیس@localhost:3306/CPUSER_pmis
-       FILE_STORAGE_ROOT=/home/CPUSER/pmis_files
-       STATIC_ROOT=/home/CPUSER/pmis/static
-       FRONTEND_DIST=/home/CPUSER/pmis/frontend_dist
-       CACHE_DIR=/home/CPUSER/pmis_cache
-       LOG_FILE=/home/CPUSER/pmis_logs/app.log
-       BACKUP_DIR=/home/CPUSER/pmis_backups
-       SECURE_SSL_REDIRECT=false      ← فعلاً false؛ بعد از فعال شدن SSL در مرحلهٔ ۹ true کنید
-       BEHIND_PROXY=false
-       ATTACHMENT_MAX_MB=200
-
-     اگر رمز دیتابیس کاراکتر خاص دارد، آن را کدگذاری کنید:
-       @ → %40    : → %3A    / → %2F    # → %23    ? → %3F    % → %25
-     مثال: رمز  Ab@12#x  در DATABASE_URL می‌شود  Ab%4012%23x
-
-  4) ایمیل (اختیاری؛ برای اعلان‌ها). اول در cPanel → Email Accounts یک ایمیل مثل no-reply@example.com بسازید، بعد:
-
-       EMAIL_URL=smtp+ssl://no-reply%40example.com:رمز_ایمیل@mail.example.com:465
-       DEFAULT_FROM_EMAIL=ProjectFlow <no-reply@example.com>
-       NOTIFICATION_EMAIL_ENABLED=true
-
-     (@ داخل نام کاربری ایمیل باید %40 نوشته شود.)
-
-  5) دسترسی فایل را محدود کنید (در Terminal):
-
-       chmod 600 .env
-
-  هشدار: فایل .env شامل رمزهاست؛ آن را برای کسی نفرستید و هرگز داخل public_html نگذارید.
+  اسکریپت را هر چند بار که بخواهید می‌توانید دوباره اجرا کنید؛ .env و داده‌ها را دست نمی‌زند.
 
 
 ---------------------------------------------------------------------
-۷. ساخت جدول‌ها، فایل‌های ثابت و کاربر مدیر
+۶. ساخت کاربر مدیر سیستم (فقط نصب جدید)
 ---------------------------------------------------------------------
-در Terminal، داخل محیط (اگر Terminal را بستید، دوباره «دستور ورود به محیط» را بزنید):
+  در همان Terminal:
 
-  1) چک اولیه:
-       python manage.py check
-     باید بنویسد: System check identified no issues
-
-  2) ساخت جدول‌های دیتابیس:
-       python manage.py migrate
-     لیستی از ... OK ها می‌بیند. (بار اول ۱ تا ۳ دقیقه.)
-
-  3) فایل‌های ثابت (CSS/JS پنل مدیریت و ...):
-       python manage.py collectstatic --noinput
-
-  4) ساخت کاربر مدیر سیستم:
        python manage.py createsuperuser
-     نام کاربری، ایمیل و رمز (دو بار) را می‌پرسد. هنگام تایپ رمز چیزی نمایش داده نمی‌شود؛ طبیعی است.
 
-  5) (اختیاری) قفل لاگ ممیزی در سطح دیتابیس:
-       python manage.py install_audit_triggers
-     اگر خطای دسترسی (TRIGGER / SUPER) داد، مهم نیست؛ قفل در سطح برنامه همیشه فعال است. از این قدم رد شوید.
-
-  6) بررسی سلامت کامل:
-       python manage.py pmis_doctor
-     هر خط OK، WARN یا FAIL است. در این مرحله این دو هشدار طبیعی‌اند:
-       - heartbeat: هنوز cron اجرا نشده (بعد از مرحلهٔ ۱۰ درست می‌شود)
-       - SECURE_SSL_REDIRECT / HTTPS (بعد از مرحلهٔ ۹ درست می‌شود)
-     اگر PDF هشدار داد، یعنی Pango روی سرور نیست (توضیح بخش ۰). بقیهٔ موارد باید OK باشند.
-     هر FAIL دیگری دیدید، متن آن را برای پشتیبانی/من بفرستید.
+  نام کاربری، ایمیل و رمز (دو بار) را می‌پرسد. رمز هنگام تایپ نمایش داده نمی‌شود.
 
 
 ---------------------------------------------------------------------
-۸. راه‌اندازی مجدد و اولین تست
+۷. راه‌اندازی مجدد و اولین ورود
 ---------------------------------------------------------------------
-  1) cPanel → Setup Python App → روی اپلیکیشن pmis/backend → دکمهٔ RESTART
-     (یا در Terminal:  touch /home/CPUSER/pmis/backend/tmp/restart.txt  - اگر پوشهٔ tmp نیست، mkdir tmp)
-  2) در مرورگر باز کنید:  http://pmis.example.com
-     صفحهٔ ورود ProjectFlow باید بیاید. با کاربر مدیر وارد شوید.
-  3) تست سلامت API:  http://pmis.example.com/api/v1/health/   باید {"status": "ok" ...} بدهد.
-  4) پنل مدیریت:  http://pmis.example.com/admin/
-
-  اگر به‌جای برنامه «It works!» یا صفحهٔ پیش‌فرض cPanel دیدید: passenger_wsgi.py را مثل مرحلهٔ ۴-۴ درست کنید و RESTART بزنید.
-  اگر خطای 500 یا «We're sorry, but something went wrong» دیدید: بخش ۱۵ را ببینید.
+  Setup Python App → اپلیکیشن pmis/backend → RESTART
+  مرورگر: http://DOMAIN   → صفحهٔ ورود ProjectFlow → با کاربر مدیر وارد شوید.
+  اگر «Internal Server Error» دیدید → بخش ۱۵.
 
 
 ---------------------------------------------------------------------
-۹. فعال کردن SSL (https)
+۸. SSL (https)
 ---------------------------------------------------------------------
-  1) cPanel → Security → SSL/TLS Status → ساب‌دامین pmis.example.com را تیک بزنید → Run AutoSSL.
-     چند دقیقه صبر کنید تا قفل سبز شود.
-  2) https://pmis.example.com را باز کنید و مطمئن شوید بدون هشدار باز می‌شود.
-  3) در فایل .env:
-       SECURE_SSL_REDIRECT=true
-  4) RESTART اپلیکیشن.
+  1) cPanel → Security → SSL/TLS Status → تیک DOMAIN → Run AutoSSL. چند دقیقه صبر کنید.
+  2) https://DOMAIN را باز کنید؛ باید بدون هشدار باز شود.
+  3) در Terminal (داخل محیط):
 
-  اگر بعد از true کردن، صفحه مدام Redirect شد (ERR_TOO_MANY_REDIRECTS):
-  هاست شما یک nginx جلوی Apache دارد. در .env بگذارید  BEHIND_PROXY=true  و RESTART کنید.
-  اگر باز هم درست نشد، SECURE_SSL_REDIRECT=false بگذارید و در cPanel → Domains گزینهٔ Force HTTPS Redirect
-  را برای ساب‌دامین روشن کنید.
+       sed -i 's/^SECURE_SSL_REDIRECT=false/SECURE_SSL_REDIRECT=true/' .env
+
+  4) RESTART.  حالا http خودکار به https می‌رود.
+  اگر صفحه مدام redirect شد (ERR_TOO_MANY_REDIRECTS): در .env بگذارید BEHIND_PROXY=true و RESTART.
 
 
 ---------------------------------------------------------------------
-۱۰. Cron Job ها (خیلی مهم)
+۹. Cron Job ها
 ---------------------------------------------------------------------
-روی هاست اشتراکی سرویس پس‌زمینه (Celery/Redis) نداریم. کارهای زمان‌بندی‌شده با Cron انجام می‌شود:
-یادآوری‌ها و مهلت‌های گردش کار (SLA)، ارجاع خودکار، هشدار TQ و خرید معوق، ارسال ایمیل‌ها، ساخت Final Book.
-بدون این Cron، اعلان‌های زمان‌دار و Final Book کار نمی‌کنند.
+کارهای زمان‌بندی‌شده (یادآوری‌ها و مهلت‌های گردش کار، هشدار TQ و خرید، ایمیل‌ها، Final Book) و بکاپ شبانه.
+  cPanel → Advanced → Cron Jobs
+  - Cron Email (بالای صفحه) را خالی کنید.
+  - Add New Cron Job دو بار، با دو خطی که اسکریپت در آخر چاپ کرد:
+      کار اول: Common Settings = Once Per Five Minutes، Command = بخش بعد از «*/5 * * * *» در خط اول
+      کار دوم: Minute = 30، Hour = 2، بقیه *، Command = بخش بعد از «30 2 * * *» در خط دوم
 
-  cPanel → Advanced → Cron Jobs → Add New Cron Job
+  برای سرور فعلی:
+      */5 * * * *   cd /home/nimapars/pmis/backend && /home/nimapars/virtualenv/pmis/backend/3.11/bin/python manage.py run_periodic >/dev/null 2>&1
+      30 2 * * *    cd /home/nimapars/pmis/backend && /home/nimapars/virtualenv/pmis/backend/3.11/bin/python manage.py backup_data --keep 14 >> /home/nimapars/pmis_logs/backup.log 2>&1
 
-  Cron اول – هر ۵ دقیقه:
-    Common Settings: Once Per Five Minutes (*/5 * * * *)
-    Command:
-      cd /home/CPUSER/pmis/backend && /home/CPUSER/virtualenv/pmis/backend/3.12/bin/python manage.py run_periodic >/dev/null 2>&1
-
-  Cron دوم – بکاپ شبانه ساعت ۲:۳۰:
-    Minute 30, Hour 2, بقیه *
-    Command:
-      cd /home/CPUSER/pmis/backend && /home/CPUSER/virtualenv/pmis/backend/3.12/bin/python manage.py backup_data --keep 14 >> /home/CPUSER/pmis_logs/backup.log 2>&1
-
-  CPUSER و 3.12 را با مقادیر خودتان عوض کنید (مسیر دقیق python همان است که در «دستور ورود به محیط» بود،
-  فقط activate را به python تبدیل کنید).
-
-  ایمیل‌های Cron: بالای صفحهٔ Cron Jobs، Cron Email را خالی کنید تا هر ۵ دقیقه ایمیل نگیرید.
-
-  بررسی: ۱۰ دقیقه بعد در برنامه، منوی «وضعیت سیستم» (فقط مدیر سیستم می‌بیند) را باز کنید؛
-  ردیف heartbeat / اجرای دوره‌ای باید OK و زمان آخرین اجرا چند دقیقه پیش باشد.
-  یا در Terminal:  python manage.py pmis_doctor
+  بررسی: ۱۰ دقیقه بعد در برنامه، منوی «وضعیت سیستم» → همه سبز (به‌جز احتمالاً PDF).
 
 
 ---------------------------------------------------------------------
-۱۱. اولین ورود و تنظیمات داخل برنامه
+۱۰. PDF (فقط اگر هشدار PDF engine آمد)
 ---------------------------------------------------------------------
-  1) شرکت‌ها: منوی «شرکت‌ها» → کارفرما، پیمانکار، مشاور (PMC)، فروشندگان، پیمانکاران فرعی.
-  2) کاربران: منوی «کاربران» (فقط مدیر سیستم می‌بیند) → کاربر جدید، شرکت کاربر را حتماً انتخاب کنید.
-     (راه دیگر: پنل مدیریت /admin/accounts/user/add/)
-  3) پروژه: منوی «پروژه‌ها» → پروژهٔ جدید. با ساخت پروژه، نقش‌ها، رشته‌ها، انواع مدرک، وضعیت‌ها،
-     قوانین شماره‌گذاری و الگوهای گردش کار به‌صورت پیش‌فرض ساخته می‌شوند.
+ساخت PDF با WeasyPrint انجام می‌شود که به کتابخانهٔ سیستمی Pango نیاز دارد. روی هاست فعلی Pango قدیمی است
+و هشدار «undefined symbol: pango_context_set_round_glyph_positions» می‌دهد. بقیهٔ برنامه و خروجی Excel کار می‌کنند.
+راه‌حل پیشنهادی (هنوز روی هاست تست نشده): نسخهٔ قدیمی‌تر WeasyPrint که با Pango قدیمی کار می‌کند:
+
+       pip install "weasyprint==52.5"
+       python manage.py pmis_doctor | grep PDF
+
+  سپس RESTART و یک PDF (ترنسمیتال یا گزارش MDR) بگیرید و متن فارسی را چک کنید.
+  اگر خوب نبود، برگردانید:   pip install -r requirements/cpanel.txt   و RESTART.
+  راه دیگر: از پشتیبانی هاست بخواهید pango نسخهٔ 1.44 یا بالاتر نصب کنند.
+  توجه: اسکریپت cpanel_setup.sh هر بار نسخهٔ پیش‌فرض را نصب می‌کند؛ اگر 52.5 جواب داد، بعد از هر اجرای اسکریپت
+  دستور pip install "weasyprint==52.5" را دوباره بزنید.
+
+
+---------------------------------------------------------------------
+۱۱. تنظیمات داخل برنامه
+---------------------------------------------------------------------
+  1) «شرکت‌ها»: کارفرما، پیمانکار، مشاور (PMC)، فروشندگان، پیمانکاران فرعی.
+  2) «کاربران» (فقط مدیر سیستم): کاربر جدید، شرکتش را حتماً انتخاب کنید. (یا /admin/accounts/user/add/)
+  3) «پروژه‌ها» → پروژهٔ جدید (نقش‌ها، رشته‌ها، انواع مدرک، وضعیت‌ها و شماره‌گذاری پیش‌فرض خودکار ساخته می‌شوند).
   4) داخل پروژه:
-       تب «اعضا»: کاربران را با نقش‌شان اضافه کنید.
-       تب «شرکت‌ها»: شرکت‌های درگیر پروژه.
-       تب «ترنسمیتال و توزیع»: لوگوی کارفرما (چپ) و پیمانکار (راست)، امضا، ماتریس توزیع.
-       تب «گردش کارها»: الگوها به‌صورت «پیش‌نویس» ساخته می‌شوند و باید فعال شوند.
-         هر الگویی را که می‌خواهید استفاده کنید باز کنید و «فعال‌سازی» بزنید؛ از جمله:
-           - document_review  (بازبینی مدارک مهندسی: بازبینی داخلی و بازبینی کارفرما)
-           - mr_approval      (تأیید درخواست خرید MR)
-           - tq_approval      (بررسی TQ توسط مدیر مهندسی قبل از ارسال - جدید در فاز ۶)
-         اگر الگویی فعال نباشد، آن بخش بدون گردش کار (دستی) کار می‌کند.
-  5) پرسش‌های فنی (TQ): منوی «پرسش‌های فنی». مهلت پاسخ پیش‌فرض بر اساس اولویت:
-       بحرانی ۱ روز، زیاد ۳ روز، عادی ۷ روز، کم ۱۴ روز. برای هر TQ می‌توانید در فرم، «مهلت پاسخ» را دستی تعیین کنید.
-  6) گزارش‌ها: منوی «گزارش‌ها» → ۲۱ گزارش با خروجی Excel / CSV / PDF و ساخت Final Book (zip مدارک AFC/AB).
-  7) داشبورد: پیشرفت وزنی مهندسی، منحنی S، وضعیت TQ و خرید.
-  8) وضعیت سیستم: منوی «وضعیت سیستم» برای مدیر سیستم؛ همان بررسی‌های pmis_doctor به‌صورت گرافیکی.
-
-  پیشنهاد: قبل از ورود اطلاعات واقعی، یک پروژهٔ TEST بسازید و با کاربران آزمایشی (dc1, lead1, pm1,
-  proc1, client1, clientdc1, pmc1, vendor1) طبق فایل «چک-لیست-تست.txt» تست کنید.
+       «اعضا»: کاربران با نقش‌شان    «شرکت‌ها»: شرکت‌های درگیر
+       «ترنسمیتال و توزیع»: لوگوی کارفرما (چپ) و پیمانکار (راست)، امضا، ماتریس توزیع
+       «گردش کارها»: الگوها پیش‌نویس‌اند؛ هر کدام را می‌خواهید باز کنید و «فعال‌سازی» بزنید:
+           document_review (بازبینی مدارک)، mr_approval (تأیید MR)، tq_approval (بررسی TQ قبل از ارسال)
+  5) مهلت پیش‌فرض پاسخ TQ: بحرانی ۱، زیاد ۳، عادی ۷، کم ۱۴ روز (برای هر TQ در فرم قابل تغییر).
+  6) پیشنهاد: اول یک پروژهٔ TEST بسازید و طبق «چک-لیست-تست.txt» تست کنید.
 
 
 ---------------------------------------------------------------------
 ۱۲. پشتیبان‌گیری و بازگردانی
 ---------------------------------------------------------------------
-بکاپ خودکار: Cron دوم هر شب یک فایل در /home/CPUSER/pmis_backups می‌سازد:
-  pmis-backup-YYYYMMDD-HHMMSS.zip  شامل:
-     database.sql   (یا database.json اگر mysqldump در دسترس نبود)
-     files/...      همهٔ فایل‌های مدارک
-     README.txt
-  ۱۴ بکاپ آخر نگه داشته می‌شود.
+بکاپ خودکار هر شب ساعت ۲:۳۰ در /home/CPUSER/pmis_backups (۱۴ نسخهٔ آخر):
+   pmis-backup-YYYYMMDD-HHMMSS.zip = database.sql + files/ (همهٔ فایل‌های مدارک) + README.txt
+بکاپ دستی (داخل محیط):   python manage.py backup_data
+مهم: هفته‌ای یک بار آخرین zip را از File Manager دانلود کنید و جای دیگری نگه دارید.
 
-بکاپ دستی (مثلاً قبل از به‌روزرسانی):
-  (داخل محیط)   python manage.py backup_data
-
-خیلی مهم: بکاپ روی همان هاست کافی نیست. هفته‌ای یک بار آخرین zip را از File Manager دانلود کنید
-و جای دیگری (کامپیوتر یا فضای ابری) نگه دارید. بکاپ‌های خود cPanel (Backup Wizard) هم مکمل خوبی است.
-
-بازگردانی (Restore):
-  1) zip بکاپ را در جایی مثل /home/CPUSER/restore باز کنید (File Manager → Extract).
-  2) دیتابیس:
-       حالت database.sql:
-         phpMyAdmin → دیتابیس CPUSER_pmis → تب Operations → «Drop the database»  را نزنید!
-         به جای آن: همهٔ جدول‌ها را انتخاب (Check all) → Drop → تأیید.
-         سپس تب Import → فایل database.sql → Go.
-         (اگر فایل بزرگ‌تر از حد آپلود phpMyAdmin بود، در Terminal:
-           mysql -u CPUSER_pmisuser -p CPUSER_pmis < /home/CPUSER/restore/database.sql )
-       حالت database.json:
-         جدول‌ها را خالی کنید (مثل بالا)، بعد در محیط:
-           python manage.py migrate
-           python manage.py loaddata /home/CPUSER/restore/database.json
-  3) فایل‌ها: محتوای پوشهٔ files/ بکاپ را به /home/CPUSER/pmis_files منتقل کنید (Move، جایگزینی).
-  4) در محیط:
-       python manage.py migrate
-       python manage.py verify_attachments
-     دستور آخر چک می‌کند همهٔ فایل‌های ثبت‌شده در دیتابیس روی دیسک موجود و سالم باشند.
-  5) RESTART اپلیکیشن.
+بازگردانی:
+  1) zip بکاپ را در /home/CPUSER/restore باز کنید.
+  2) phpMyAdmin → دیتابیس → همهٔ جدول‌ها را انتخاب (Check all) → Drop → تأیید.
+     سپس Import → database.sql → Go.
+     (فایل بزرگ: در Terminal  mysql -u CPUSER_pmisuser -p CPUSER_pmis < /home/CPUSER/restore/database.sql )
+     اگر به‌جای sql فایل database.json بود:  python manage.py migrate  و  python manage.py loaddata /home/CPUSER/restore/database.json
+  3) محتوای پوشهٔ files/ بکاپ را به /home/CPUSER/pmis_files منتقل کنید.
+  4) داخل محیط:  bash cpanel_setup.sh   و بعد   python manage.py verify_attachments
+  5) RESTART.
 
 
 ---------------------------------------------------------------------
-۱۳. انتقال اطلاعات از سرور ویندوزی فعلی (در صورت نیاز)
+۱۳. انتقال اطلاعات از یک سرور دیگر
 ---------------------------------------------------------------------
-اگر روی سرور ویندوزی فعلی اطلاعاتی وارد کرده‌اید که می‌خواهید منتقل شود:
-
-  1) روی سرور ویندوز از دیتابیس خروجی بگیرید (در CMD، مسیر bin مربوط به MariaDB):
+  روی سرور قدیم (اگر همین برنامه روی cPanel است):  python manage.py backup_data  و zip را دانلود کنید.
+  روی سرور ویندوزی قدیمی:
        mysqldump -u root -p --single-transaction --default-character-set=utf8mb4 --no-tablespaces projectflow > C:\pmis-export.sql
-     (projectflow را با نام دیتابیس فعلی عوض کنید.)
-  2) پوشهٔ فایل‌های مدارک ویندوز (مقدار FILE_STORAGE_ROOT در .env ویندوز، معمولاً storage_data) را zip کنید.
-  3) روی cPanel، بعد از مرحلهٔ ۶ و «قبل از» مرحلهٔ ۷:
-       phpMyAdmin → CPUSER_pmis → Import → pmis-export.sql
-       zip فایل‌ها را در /home/CPUSER/pmis_files آپلود و Extract کنید طوری که پوشه‌های داخلی مستقیم
-       زیر pmis_files باشند (نه pmis_files/storage_data/...).
-  4) سپس مرحلهٔ ۷ را اجرا کنید، با این تفاوت که createsuperuser لازم نیست (کاربران قبلی منتقل شده‌اند).
-     دستور migrate جدول‌های فازهای جدید (۶ تا ۸) را به دیتابیس قبلی اضافه می‌کند.
-  5) python manage.py verify_attachments   → باید خطای «فایل یافت نشد» ندهد.
-  6) در هر پروژه، تب «گردش کارها»، الگوی tq_approval را فعال کنید (برای پروژه‌های قدیمی به‌صورت پیش‌نویس اضافه شده).
+       و پوشهٔ فایل‌ها (FILE_STORAGE_ROOT در .env آن سرور) را zip کنید.
+  روی سرور جدید: بخش‌های ۱ تا ۴ را انجام دهید، بعد قبل از بخش ۵:
+       phpMyAdmin → Import فایل sql ،  و فایل‌ها را طوری در /home/CPUSER/pmis_files باز کنید که پوشه‌های داخلی
+       مستقیم زیر pmis_files باشند.
+  سپس بخش ۵ (اسکریپت) را اجرا کنید؛ بخش ۶ لازم نیست (کاربران منتقل شده‌اند). بعد:
+       python manage.py verify_attachments
+  و در هر پروژه الگوهای گردش کار جدید را فعال کنید.
 
 
 ---------------------------------------------------------------------
-۱۴. به‌روزرسانی برنامه به نسخهٔ جدید
+۱۴. نصب نسخهٔ جدید برنامه (به‌روزرسانی)
 ---------------------------------------------------------------------
-  1) بکاپ دستی:  python manage.py backup_data
-  2) zip نسخهٔ جدید را در /home/CPUSER/pmis آپلود و Extract کنید.
-  3) پوشه‌های قدیمی را تغییر نام دهید:  backend → backend_old   و   frontend_dist → frontend_dist_old
-  4) backend و frontend_dist جدید را به /home/CPUSER/pmis منتقل کنید.
-  5) فایل .env را از backend_old به backend جدید کپی کنید. (passenger_wsgi.py جدید را دست نزنید.)
-  6) در محیط:
-       pip install -r requirements/cpanel.txt
-       python manage.py migrate
-       python manage.py collectstatic --noinput
-       python manage.py pmis_doctor
-  7) RESTART اپلیکیشن، تست کنید، و اگر همه چیز درست بود backend_old و frontend_dist_old را حذف کنید.
-  بازگشت به نسخهٔ قبل در صورت مشکل: پوشه‌ها را برگردانید، بکاپ دیتابیس را Restore کنید (بخش ۱۲)، RESTART.
+  1) بکاپ:  python manage.py backup_data
+  2) File Manager → /home/CPUSER/pmis:
+       backend را به backend_old و frontend_dist را به frontend_dist_old تغییر نام دهید.
+  3) zip جدید را در /home/CPUSER/pmis آپلود و Extract کنید؛ backend و frontend_dist جدید را به /home/CPUSER/pmis منتقل کنید.
+  4) فایل .env را از backend_old به backend کپی کنید (Show Hidden Files در Settings فایل منیجر).
+  5) Terminal → «دستور ورود به محیط» →   bash cpanel_setup.sh
+  6) RESTART و تست. اگر همه چیز درست بود، پوشه‌های _old را حذف کنید.
+  برگشت به نسخهٔ قبل: پوشه‌ها را برگردانید، بکاپ را بازگردانی کنید (بخش ۱۲)، RESTART.
+  اپلیکیشن را در Setup Python App دوباره نسازید.
 
 
 ---------------------------------------------------------------------
 ۱۵. عیب‌یابی
 ---------------------------------------------------------------------
-اول همیشه این‌ها را نگاه کنید:
-  - /home/CPUSER/pmis_logs/app.log         (لاگ برنامه)
-  - /home/CPUSER/pmis_logs/passenger.log   (لاگ Passenger)
-  - /home/CPUSER/pmis/backend/stderr.log   (اگر وجود داشت؛ خطاهای شروع برنامه)
-  - در محیط:  python manage.py pmis_doctor
+لاگ‌ها:
+   /home/CPUSER/pmis/backend/stderr.log     خطاهای شروع برنامه (اولین جا برای Internal Server Error)
+   /home/CPUSER/pmis_logs/app.log           لاگ برنامه
+   داخل محیط:  python manage.py pmis_doctor
 
-خطاها:
+خطاهایی که بار اول دیدیم:
 
-  «We're sorry, but something went wrong» یا خطای 500 بلافاصله بعد از نصب
-     → معمولاً خطا در .env یا کتابخانه‌ها. در محیط اجرا کنید:  python manage.py check
-       پیام خطا علت را می‌گوید (مثلاً DJANGO_SECRET_KEY خالی، DATABASE_URL اشتباه).
+  #1044 - Access denied for user ... to database 'CPUSER_pmis' (در phpMyAdmin)
+     → کلمهٔ CPUSER عیناً کپی شده. نام کاربری واقعی را بنویسید (مثلاً nimapars_pmis).
 
-  Bad Request (400)
-     → DJANGO_ALLOWED_HOSTS با آدرسی که در مرورگر می‌زنید یکی نیست. هر دو حالت را بنویسید:
-       DJANGO_ALLOWED_HOSTS=pmis.example.com,www.pmis.example.com   سپس RESTART.
+  Did you install mysqlclient? / No module named 'MySQLdb'
+     → manage.py تنظیمات cPanel را نمی‌شناخت. اسکریپت این را درست می‌کند:  bash cpanel_setup.sh
 
-  CSRF verification failed (هنگام ورود به /admin)
-     → CSRF_TRUSTED_ORIGINS باید دقیقاً با https:// و آدرس کامل باشد. RESTART.
+  Invalid line: ...  و  Set the SECRET environment variable
+     → فایل .env خراب ساخته شده. پاکش کنید و اسکریپت را دوباره بزنید (رمز دیتابیس را دوباره می‌پرسد):
+           rm .env
+           bash cpanel_setup.sh DOMAIN
 
-  Access denied for user ... / Can't connect to MySQL server
-     → نام کاربر/دیتابیس با پیشوند CPUSER_ نوشته شده باشد؛ رمز درست و کدگذاری‌شده باشد؛
-       کاربر به دیتابیس اضافه شده باشد (cPanel → MySQL Databases → Add User To Database، ALL PRIVILEGES).
+  bash: python: command not found
+     → وارد محیط نشده‌اید. «دستور ورود به محیط» (بخش ۴) را بزنید.
 
-  Incorrect string value / علامت سؤال به جای حروف فارسی
-     → دیتابیس utf8mb4 نیست. مرحلهٔ ۲-۵ را انجام دهید. اگر جدول‌ها قبلاً ساخته شده‌اند و خالی‌اند،
-       همهٔ جدول‌ها را Drop کنید و migrate را دوباره بزنید.
+  Internal Server Error و در stderr.log:  imp.load_source ... RecursionError
+     → cPanel فایل passenger_wsgi.py را عوض کرده (معمولاً بعد از ساختن/ویرایش اپلیکیشن). اسکریپت را دوباره بزنید
+       (bash cpanel_setup.sh) و RESTART.
 
-  No module named 'MySQLdb' یا 'pymysql'
-     → pip install با محیط درست اجرا نشده. «دستور ورود به محیط» را بزنید و مرحلهٔ ۵ را تکرار کنید.
+  ERROR: The code is inside the document root of a domain / inside public_html (از اسکریپت)
+     → کد در جای ناامن است. اپلیکیشن را Stop و Delete کنید، پوشه‌ها را به /home/CPUSER/pmis منتقل کنید:
+           mkdir -p /home/CPUSER/pmis
+           mv /home/CPUSER/DOMAIN/backend /home/CPUSER/pmis/
+           mv /home/CPUSER/DOMAIN/frontend_dist /home/CPUSER/pmis/
+       اپلیکیشن را با Application root = pmis/backend بسازید و بخش ۵ را تکرار کنید.
 
-  ImportError ... Python 3.9 / SyntaxError هنگام نصب
-     → نسخهٔ پایتون اپلیکیشن کمتر از 3.10 است. اپلیکیشن را حذف و با 3.11/3.12 دوباره بسازید.
+  PDF engine ... undefined symbol: pango_...
+     → بخش ۱۰.
 
-  صفحهٔ سفید یا فایل‌های JS/CSS بارگذاری نمی‌شوند
-     → FRONTEND_DIST در .env درست نیست یا frontend_dist آپلود نشده. pmis_doctor را ببینید. RESTART.
-
-  پنل مدیریت (/admin) بدون ظاهر (بدون CSS)
-     → collectstatic را دوباره اجرا کنید و STATIC_ROOT را چک کنید. RESTART.
-
-  دکمه‌های PDF پیام «در دسترس نیست» می‌دهند
-     → Pango روی سرور نیست یا قدیمی است. از پشتیبانی بپرسید: «آیا pango 1.44+ روی سرور نصب است؟»
-       تا آن زمان از Excel استفاده کنید. سایر بخش‌های برنامه تأثیری نمی‌گیرند.
-
-  آپلود فایل‌های بزرگ قطع می‌شود (خطای 413 یا Timeout)
-     → محدودیت LimitRequestBody یا Timeout آپاچی هاست است. از پشتیبانی افزایش حد آپلود برای ساب‌دامین را بخواهید.
-
-  اعلان‌های زمان‌دار، یادآوری‌ها یا Final Book کار نمی‌کنند / Final Book در صف می‌ماند
-     → Cron اول (run_periodic) اجرا نمی‌شود. مسیر python در Cron را چک کنید؛ دستور Cron را یک بار دستی
-       در Terminal اجرا کنید و خطا را ببینید.
-
-  ایمیل‌ها ارسال نمی‌شوند
-     → EMAIL_URL را چک کنید (%40 به جای @). پورت 465 با smtp+ssl یا 587 با smtp+tls.
-       برخی هاست‌ها SMTP خروجی را می‌بندند؛ از سرور ایمیل خود هاست (mail.example.com) استفاده کنید.
-
-  Resource limit reached / 508
-     → محدودیت CPU/RAM هاست (LVE). گزارش‌های خیلی بزرگ را با فیلتر کوچک‌تر بگیرید یا پلن را ارتقا دهید.
-
-  تغییرات .env اعمال نمی‌شود
-     → بعد از هر تغییر در .env یا کد، RESTART لازم است.
+سایر خطاها:
+  Bad Request (400) → DJANGO_ALLOWED_HOSTS در .env با آدرس مرورگر یکی نیست. RESTART بعد از اصلاح.
+  CSRF verification failed → CSRF_TRUSTED_ORIGINS باید https://DOMAIN باشد. RESTART.
+  Access denied for user 'CPUSER_pmisuser' (از اسکریپت یا برنامه) → رمز یا نام کاربر دیتابیس اشتباه است؛
+       یا کاربر به دیتابیس اضافه نشده (MySQL Databases → Add User To Database، ALL PRIVILEGES).
+       برای اصلاح:  rm .env  و  bash cpanel_setup.sh DOMAIN
+  حروف فارسی به‌صورت ؟؟؟ → دستور ALTER DATABASE بخش ۲ اجرا نشده. اگر جدول‌ها خالی‌اند، همه را Drop و اسکریپت را دوباره بزنید.
+  صفحهٔ سفید / CSS نیامد → frontend_dist در /home/CPUSER/pmis نیست. pmis_doctor را ببینید.
+  آپلود فایل بزرگ قطع می‌شود (413 / Timeout) → از پشتیبانی هاست افزایش حد آپلود (LimitRequestBody) را بخواهید.
+  اعلان‌های زمان‌دار و Final Book کار نمی‌کنند → Cron (بخش ۹) را چک کنید؛ دستورش را یک بار دستی در Terminal بزنید.
+  ایمیل ارسال نمی‌شود → EMAIL_URL در .env (به‌جای @ در نام کاربری ایمیل %40). RESTART.
+  Resource limit reached / 508 → محدودیت CPU/RAM هاست؛ گزارش‌ها را با فیلتر کوچک‌تر بگیرید یا پلن را ارتقا دهید.
+  تغییرات .env اعمال نشد → بعد از هر تغییر RESTART لازم است.
 
 
 ---------------------------------------------------------------------
-۱۶. خلاصه (برگهٔ تقلب)
+۱۶. برگهٔ تقلب سرور فعلی (pmis.zarrinparsa.ir)
 ---------------------------------------------------------------------
-مسیرها:
-  کد سرور ................ /home/CPUSER/pmis/backend
-  رابط کاربری ............ /home/CPUSER/pmis/frontend_dist
-  تنظیمات ................ /home/CPUSER/pmis/backend/.env
-  فایل‌های مدارک ......... /home/CPUSER/pmis_files
-  لاگ‌ها .................. /home/CPUSER/pmis_logs
-  بکاپ‌ها ................. /home/CPUSER/pmis_backups
-  پایتون محیط ............ /home/CPUSER/virtualenv/pmis/backend/3.12/bin/python
+  آدرس برنامه ............ https://pmis.zarrinparsa.ir
+  پنل مدیریت Django ...... https://pmis.zarrinparsa.ir/admin/
+  سلامت API .............. https://pmis.zarrinparsa.ir/api/v1/health/
+  کاربر cPanel ........... nimapars
+  دیتابیس / کاربر ........ nimapars_pmis / nimapars_pmisuser     (MariaDB 11.4.13)
+  پایتون ................. 3.11.18
+  کد ..................... /home/nimapars/pmis/backend
+  رابط کاربری ............ /home/nimapars/pmis/frontend_dist
+  تنظیمات ................ /home/nimapars/pmis/backend/.env
+  فایل‌های مدارک ......... /home/nimapars/pmis_files
+  لاگ‌ها .................. /home/nimapars/pmis_logs    و   /home/nimapars/pmis/backend/stderr.log
+  بکاپ‌ها ................. /home/nimapars/pmis_backups
 
-ورود به محیط (Terminal):
-  source /home/CPUSER/virtualenv/pmis/backend/3.12/bin/activate && cd /home/CPUSER/pmis/backend
+  ورود به محیط:
+    source /home/nimapars/virtualenv/pmis/backend/3.11/bin/activate && cd /home/nimapars/pmis/backend
 
-دستورهای پرکاربرد (داخل محیط):
-  python manage.py pmis_doctor            بررسی سلامت
-  python manage.py migrate                به‌روزرسانی جدول‌ها
-  python manage.py collectstatic --noinput
-  python manage.py createsuperuser        ساخت مدیر سیستم جدید
-  python manage.py changepassword USER    تغییر رمز یک کاربر
-  python manage.py backup_data            بکاپ دستی
-  python manage.py verify_attachments     بررسی سالم بودن فایل‌های مدارک
-  python manage.py run_periodic           اجرای دستی کارهای زمان‌بندی‌شده
+  دستورهای پرکاربرد (داخل محیط):
+    bash cpanel_setup.sh                     نصب/به‌روزرسانی/تعمیر (بی‌خطر، چند بار قابل اجرا)
+    python manage.py pmis_doctor             بررسی سلامت
+    python manage.py createsuperuser         مدیر سیستم جدید
+    python manage.py changepassword USER     تغییر رمز یک کاربر
+    python manage.py backup_data             بکاپ دستی
+    python manage.py verify_attachments      بررسی سالم بودن فایل‌ها
+    python manage.py run_periodic            اجرای دستی کارهای زمان‌بندی‌شده
+    tail -n 40 stderr.log                    دیدن خطای شروع برنامه
 
-آدرس‌ها:
-  برنامه ................. https://pmis.example.com
-  پنل مدیریت ............. https://pmis.example.com/admin/
-  سلامت API .............. https://pmis.example.com/api/v1/health/
-  مستندات API ............ https://pmis.example.com/api/docs/
-
-بعد از هر تغییر در .env یا کد:  cPanel → Setup Python App → RESTART
+  بعد از هر تغییر در .env یا کد:  cPanel → Setup Python App → RESTART
