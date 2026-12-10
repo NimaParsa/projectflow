@@ -25,4 +25,6 @@ def run_all(now=None):
             log.exception("Periodic job %s failed", fn.__name__)
             out[f"{fn.__module__}.{fn.__name__}"] = "error"
     out["outbox"] = dispatch_pending()
+    from apps.core.system import record_heartbeat
+    record_heartbeat(out)
     return out

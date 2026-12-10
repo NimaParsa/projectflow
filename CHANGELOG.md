@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.0.0 - Phases 6, 7, 8 (2026-12-10)
+### Added (Phase 6 - Technical Queries)
+- `tq` app: technical queries with numbering (`TQ-{SEQUENCE}`, 4 digits, editable rule), discipline / package / purchase package, raised-by and assigned-to company/user, priority, cost and schedule impact, related documents, attachments.
+- Lifecycle: draft → submitted → assigned → under review → answered → closed, clarification rounds, reopen, cancel (reasons required); append-only response history (official answer / clarification request / note).
+- Response due date from priority (settings per project: critical 1, high 3, normal 7, low 14 days); overdue job notifies once.
+- Optional workflow `tq_approval` (engineering manager checks the TQ before it is issued), seeded as draft.
+- Notifications `tq.*`; Excel export; TQ page (register, filters, drawer with actions, history timeline, attachments, workflow panel).
+- `vendor_document_controller` gets `tq.respond`.
+### Added (Phase 7 - Dashboard & reports)
+- Dashboard rewritten: weighted engineering progress, by discipline / package / company, S-curve (planned / forecast / actual), status distribution, TQ, procurement and recent activity cards; discipline / package filters.
+- Report catalog (21 reports: MDR and breakdowns, status, revision history, overdue, progress, S-curve, transmittal / incoming / outgoing registers, comment and outstanding comments, TQ register and overdue, materials, MR, PO, VDRL, audit) with preview and Excel / CSV / PDF export (A4 landscape, Persian font), exports audited.
+- Final Book: handover zip (`<DISC>/<DOC>_Rev<REV>/files`, `00-INDEX/MDR-index.xlsx`, `manifest-sha256.txt`, README), current or all revisions, built in background (Celery or cron) with notification.
+### Added (Phase 8 - Production readiness)
+- cPanel deployment: `config/settings/cpanel.py`, `passenger_wsgi.py`, `requirements/cpanel.txt` (PyMySQL), `deploy/cpanel/` (env example, cron lines, release build script), Persian guide `docs/guides/راهنمای-نصب-روی-cPanel.txt`.
+- WhiteNoise serves `/static/` and the built React app (SPA fallback with CSP header) - no separate web server needed.
+- Commands `pmis_doctor`, `backup_data`, `verify_attachments`, `benchmark_mdr`; System status page (`/api/v1/system/status/`, superusers); cron heartbeat.
+- Security headers: CSP on the app page, X-Frame-Options DENY, Referrer-Policy, HSTS (configurable).
+- Architecture diagram: `docs/architecture/` (PNG, PDF, HTML, Mermaid).
+### Changed
+- PDF generation returns `PDF_UNAVAILABLE` (503) instead of a server error when WeasyPrint/Pango is missing.
+- All pages are lazy-loaded; vendor chunks split (antd, echarts, vendor).
+- `config/settings/test_pymysql.py` renamed `ci_pymysql.py` (pytest collected it as a test module).
+
 ## Phase 4 & 5 - Workflow & smart core, procurement (2026-12-05)
 ### Added (Phase 4)
 - `smartcore` app: transactional outbox (`OutboxEvent`, `ConsumerReceipt`), dispatcher with per-consumer savepoints, retries and dead state; periodic job registry; commands `dispatch_outbox` and `run_periodic [--loop]`; Celery beat schedule; event monitor API/UI with retry.

@@ -1,0 +1,38 @@
+%% ProjectFlow PMIS - architecture (render at https://mermaid.live or in GitHub)
+flowchart TB
+  U["Users: admin, PM, document control, engineers, client/PMC reviewers, procurement, TQ coordinator, vendors"]
+  subgraph HOST["cPanel shared hosting"]
+    AP["Apache + AutoSSL (HTTPS)"] --> PS["Phusion Passenger<br/>passenger_wsgi.py"]
+    CR["Cron: */5 run_periodic<br/>02:30 backup_data"]
+  end
+  subgraph DJ["Django 5.2 application (backend/)"]
+    WN["WhiteNoise: React build (frontend_dist) + /static"]
+    API["DRF API /api/v1 (JWT) + /admin + /api/docs"]
+    POL["Policy: User > Membership > Role > Permission, company isolation"]
+    subgraph MOD["Modules (apps/)"]
+      ACC[accounts] --- ORG[organizations] --- PRJ[projects]
+      ENG["engineering - MDR, revisions, files (Phase 2)"] --- TR["transmittals (3)"] --- CM["comments (3)"]
+      WF["workflow - tasks, SLA (4)"] --- PR["procurement - MTO/MR/PO/VDRL (5)"] --- TQ["tq - technical queries (6)"] --- RP["reports - dashboard, S-curve, exports, Final Book (7)"]
+    end
+    subgraph CORE["Shared core"]
+      SC["smartcore - transactional outbox"] --- NT["notifications - bell + e-mail"] --- AU["audit - append-only"] --- CO["core - health, pmis_doctor, backup (8)"]
+    end
+  end
+  subgraph DATA["Data"]
+    DB[("MariaDB >= 10.6 utf8mb4")]
+    FS[("~/pmis_files attachments")]
+    CA[("~/pmis_cache")]
+    BK[("~/pmis_backups")]
+  end
+  U -->|browser HTTPS| AP
+  PS --> WN
+  PS --> API --> POL --> MOD
+  MOD --> CORE
+  MOD --> DB
+  CORE --> DB
+  ENG --> FS
+  TQ --> FS
+  RP --> FS
+  CR --> SC
+  CR --> BK
+  DJ --> CA

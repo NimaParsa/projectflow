@@ -3,6 +3,7 @@ import { initReactI18next } from "react-i18next";
 
 import { phase3 } from "./phase3";
 import { phase45 } from "./phase45";
+import { phase678 } from "./phase678";
 
 export type Lang = "fa" | "en";
 
@@ -95,6 +96,8 @@ Object.assign(resources.en.translation, phase3.en);
 Object.assign(resources.fa.translation, phase3.fa);
 Object.assign(resources.en.translation, phase45.en);
 Object.assign(resources.fa.translation, phase45.fa);
+Object.assign(resources.en.translation, phase678.en);
+Object.assign(resources.fa.translation, phase678.fa);
 
 void i18n.use(initReactI18next).init({
   resources, lng: "fa", fallbackLng: "en", interpolation: { escapeValue: false },

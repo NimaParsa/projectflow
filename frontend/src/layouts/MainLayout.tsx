@@ -1,4 +1,4 @@
-import { AuditOutlined, BankOutlined, CheckSquareOutlined, CommentOutlined, DashboardOutlined, FileTextOutlined, ProjectOutlined, SendOutlined, ShoppingCartOutlined, TeamOutlined } from "@ant-design/icons";
+import { AuditOutlined, BankOutlined, BarChartOutlined, CheckSquareOutlined, CommentOutlined, DashboardOutlined, FileTextOutlined, MonitorOutlined, ProjectOutlined, QuestionCircleOutlined, SendOutlined, ShoppingCartOutlined, TeamOutlined } from "@ant-design/icons";
 import { useQuery } from "@tanstack/react-query";
 import { Badge, Button, Layout, Menu, Segmented, Space, Switch, Typography } from "antd";
 import { useTranslation } from "react-i18next";
@@ -35,6 +35,7 @@ export default function MainLayout() {
             { key: "/mdr", icon: <FileTextOutlined />, label: t("nav.mdr") },
             { key: "/transmittals", icon: <SendOutlined />, label: t("nav3.transmittals") },
             { key: "/comments", icon: <CommentOutlined />, label: t("nav3.comments") },
+            { key: "/tq", icon: <QuestionCircleOutlined />, label: t("nav6.tq") },
             { key: "proc", icon: <ShoppingCartOutlined />, label: t("nav4.procurement"), children: [
               { key: "/procurement", label: t("nav4.procDashboard") },
               { key: "/procurement/materials", label: t("nav4.materials") },
@@ -43,9 +44,10 @@ export default function MainLayout() {
               { key: "/procurement/po", label: t("nav4.po") },
               { key: "/procurement/vdrl", label: t("nav4.vdrl") },
             ] },
+            { key: "/reports", icon: <BarChartOutlined />, label: t("nav6.reports") },
             { key: "/projects", icon: <ProjectOutlined />, label: t("nav.projects") },
             { key: "/companies", icon: <BankOutlined />, label: t("nav.companies") },
-            ...(user?.is_superuser ? [{ key: "/users", icon: <TeamOutlined />, label: t("nav4.users") }] : []),
+            ...(user?.is_superuser ? [{ key: "/users", icon: <TeamOutlined />, label: t("nav4.users") }, { key: "/system", icon: <MonitorOutlined />, label: t("nav6.system") }] : []),
             { key: "/audit", icon: <AuditOutlined />, label: t("nav.audit") },
           ]} />
       </Layout.Sider>

@@ -89,7 +89,7 @@ function Definitions({ pid, canConfigure }: { pid: string; canConfigure: boolean
             <Form.Item name="key" label={t("wf.key")} rules={[{ required: true, pattern: /^[-a-z0-9_]+$/, message: "a-z 0-9 _ -" }]}><Input disabled={editing !== "new"} style={{ width: 200 }} /></Form.Item>
             <Form.Item name="name" label={t("wf.name")} rules={[{ required: true, message: t("errors.required") }]}><Input style={{ width: 260 }} /></Form.Item>
             <Form.Item name="entity_type" label={t("wf.entityType")}>
-              <Select style={{ width: 200 }} options={["document_revision", "material_requisition"].map((x) => ({ value: x, label: t(`wf.entityTypes.${x}`) }))} />
+              <Select style={{ width: 200 }} options={["document_revision", "material_requisition", "technical_query"].map((x) => ({ value: x, label: t(`wf.entityTypes.${x}`) }))} />
             </Form.Item>
             <Form.Item name="auto_start" label={t("wf.autoStart")} valuePropName="checked"><Switch /></Form.Item>
           </Space>

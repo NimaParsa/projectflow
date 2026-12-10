@@ -27,3 +27,16 @@ class HealthView(APIView):
             checks["cache"] = "error"
             ok = False
         return Response({"status": "ok" if ok else "degraded", "checks": checks}, status=200 if ok else 503)
+
+
+class SystemStatusView(APIView):
+    """System administrators only: configuration checks, outbox backlog, last periodic run, version (Phase 8 monitoring)."""
+
+    def get(self, request):
+        from rest_framework.exceptions import PermissionDenied
+        from django.conf import settings
+        from .system import all_checks, last_heartbeat, outbox_stats
+        if not request.user.is_superuser:
+            raise PermissionDenied()
+        return Response({"version": getattr(settings, "APP_VERSION", ""), "checks": all_checks(), "outbox": outbox_stats(),
+                         "last_periodic_run": last_heartbeat()})

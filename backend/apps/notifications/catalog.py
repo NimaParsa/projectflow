@@ -44,6 +44,38 @@ TEXTS = {
         "en": ("Milestone delayed: {po}", "{milestone} was planned for {due}."),
         "fa": ("تأخیر مایلستون: {po}", "{milestone} برای {due} برنامه‌ریزی شده بود."),
     },
+    "tq.submitted": {
+        "en": ("New TQ to assign: {number}", "{subject}"),
+        "fa": ("پرسش فنی جدید برای ارجاع: {number}", "{subject}"),
+    },
+    "tq.assigned": {
+        "en": ("TQ {number} assigned to you", "{subject}. Response due: {due}."),
+        "fa": ("پرسش فنی {number} به شما ارجاع شد", "{subject}. مهلت پاسخ: {due}."),
+    },
+    "tq.answered": {
+        "en": ("TQ {number} answered", "{subject}"),
+        "fa": ("به پرسش فنی {number} پاسخ داده شد", "{subject}"),
+    },
+    "tq.clarification_requested": {
+        "en": ("Clarification requested on TQ {number}", "{subject}. Response due: {due}."),
+        "fa": ("درخواست توضیح بیشتر برای پرسش فنی {number}", "{subject}. مهلت پاسخ: {due}."),
+    },
+    "tq.reopened": {
+        "en": ("TQ {number} reopened", "{subject}. Response due: {due}."),
+        "fa": ("پرسش فنی {number} دوباره باز شد", "{subject}. مهلت پاسخ: {due}."),
+    },
+    "tq.closed": {
+        "en": ("TQ {number} closed", "{subject}"),
+        "fa": ("پرسش فنی {number} بسته شد", "{subject}"),
+    },
+    "tq.overdue": {
+        "en": ("TQ overdue: {number}", "{subject} was due {due}."),
+        "fa": ("تأخیر پاسخ پرسش فنی: {number}", "مهلت پاسخ {subject} در {due} گذشته است."),
+    },
+    "final_book.ready": {
+        "en": ("Final Book ready", "The handover package {name} is ready to download."),
+        "fa": ("بسته Final Book آماده است", "بسته تحویل {name} آماده دانلود است."),
+    },
 }
 
 TYPES = sorted(TEXTS)

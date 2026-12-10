@@ -42,7 +42,16 @@ MR_REVIEW = {
     ],
 }
 
+TQ_APPROVAL = {
+    "initial_step": "approval",
+    "steps": [
+        {"id": "approval", "name": "TQ check before issue", "type": "approval", "assignees": [{"role": "engineering_manager"}], "mode": "any",
+         "due_days": 2, "reminder_days": 1, "results": ["approved", "revise_resubmit"], "transitions": [{"on": "*", "to": "@end"}]},
+    ],
+}
+
 TEMPLATES = [
     ("document_review", "Engineering Document Review", "document_revision", DOCUMENT_REVIEW),
     ("mr_approval", "Material Requisition Approval", "material_requisition", MR_REVIEW),
+    ("tq_approval", "Technical Query Approval", "technical_query", TQ_APPROVAL),
 ]

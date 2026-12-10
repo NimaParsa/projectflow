@@ -14,7 +14,7 @@ def get_adapter(entity_type):
     if entity_type not in _REGISTRY:
         # importing the procurement adapter registers it lazily (procurement depends on workflow, not the other way around)
         from importlib import import_module
-        for mod in ("apps.procurement.workflow_adapter",):
+        for mod in ("apps.procurement.workflow_adapter", "apps.tq.workflow_adapter"):
             try:
                 import_module(mod)
             except ModuleNotFoundError:

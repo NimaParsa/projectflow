@@ -16,9 +16,9 @@ describe("routing guard", () => {
     expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument();
   });
 
-  it("shows the dashboard shell for authenticated users", () => {
+  it("shows the dashboard shell for authenticated users", async () => {
     useAuth.getState().setUser({ id: "1", username: "nima", email: "", first_name: "Nima", last_name: "", preferred_language: "fa", preferred_calendar: "jalali", timezone: "UTC", is_staff: false, is_superuser: false, company: null, company_name: null });
     renderWithProviders(<AppRoutes />);
-    expect(screen.getByText(/Welcome/)).toBeInTheDocument();
+    expect(await screen.findByText(/Welcome/)).toBeInTheDocument();   // the dashboard is code-split (lazy)
   });
 });

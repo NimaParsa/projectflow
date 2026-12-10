@@ -17,7 +17,7 @@ export interface WfInstance {
   steps: WfStep[]; tasks?: WfTask[]; history?: WfLog[];
 }
 export interface WfDefinition {
-  id: string; key: string; name: string; description: string; entity_type: "document_revision" | "material_requisition"; document_types: string[];
+  id: string; key: string; name: string; description: string; entity_type: "document_revision" | "material_requisition" | "technical_query"; document_types: string[];
   document_type_codes: string[]; auto_start: boolean; version: number; definition: Record<string, unknown>; status: "draft" | "active" | "retired";
   created_at: string; updated_at: string; activated_at: string | null; running_instances: number;
 }

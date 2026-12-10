@@ -8,6 +8,7 @@ from apps.core.models import UUIDModel
 class EntityType(models.TextChoices):
     DOCUMENT_REVISION = "document_revision", "Document revision"
     MATERIAL_REQUISITION = "material_requisition", "Material requisition"
+    TECHNICAL_QUERY = "technical_query", "Technical query"
 
 
 class DefinitionStatus(models.TextChoices):

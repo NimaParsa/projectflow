@@ -59,6 +59,6 @@ DEFAULT_ROLES = {
     "procurement_manager": ("Procurement Manager", ["project.view", "document.view", *MATERIAL, "tq.create", "tq.respond", "workflow.execute", "report.view", "report.export"]),
     "procurement_engineer": ("Procurement Engineer", ["project.view", "document.view", *MATERIAL, "tq.create", "report.view"]),
     "tq_coordinator": ("TQ Coordinator", ["project.view", "document.view", *TQ, "report.view"]),
-    "vendor_document_controller": ("Vendor Document Controller", ["project.view", "document.view", "document.create", "document.edit", "document.submit", "transmittal.create", "transmittal.send", "transmittal.receive", "comment.reply", "report.view"]),
+    "vendor_document_controller": ("Vendor Document Controller", ["project.view", "document.view", "document.create", "document.edit", "document.submit", "transmittal.create", "transmittal.send", "transmittal.receive", "comment.reply", "tq.respond", "report.view"]),
     "viewer": ("Viewer", ["project.view", "document.view", "material.view", "report.view"]),
 }

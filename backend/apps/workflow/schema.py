@@ -24,7 +24,7 @@ from .defaults import DONE
 TASK_TYPES = {"review", "approval", "action"}
 OPS = {"eq", "ne", "in", "not_in", "gt", "gte", "lt", "lte", "empty", "not_empty"}
 SPEC_KEYS = {"user", "role", "company", "project_company_role", "entity_company"}
-ENTITY_COMPANIES = {"originator_company", "responsible_company", "vendor"}
+ENTITY_COMPANIES = {"originator_company", "responsible_company", "vendor", "raised_by_company", "assigned_to_company"}
 PROJECT_COMPANY_ROLES = {"owner", "pmc", "consultant", "epc_contractor", "subcontractor", "supplier", "vendor", "other"}
 END = "@end"
 

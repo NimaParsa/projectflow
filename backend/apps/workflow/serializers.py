@@ -33,7 +33,7 @@ class DefinitionWriteSerializer(serializers.Serializer):
     key = serializers.SlugField(max_length=64)
     name = serializers.CharField(max_length=255)
     description = serializers.CharField(required=False, allow_blank=True)
-    entity_type = serializers.ChoiceField(choices=["document_revision", "material_requisition"], default="document_revision")
+    entity_type = serializers.ChoiceField(choices=["document_revision", "material_requisition", "technical_query"], default="document_revision")
     document_types = serializers.PrimaryKeyRelatedField(queryset=DocumentType.objects.all(), many=True, required=False)
     auto_start = serializers.BooleanField(default=True)
     definition = serializers.JSONField()
@@ -151,7 +151,7 @@ class InstanceDetailSerializer(InstanceSerializer):
 
 
 class StartSerializer(serializers.Serializer):
-    entity_type = serializers.ChoiceField(choices=["document_revision", "material_requisition"])
+    entity_type = serializers.ChoiceField(choices=["document_revision", "material_requisition", "technical_query"])
     entity_id = serializers.UUIDField()
     definition = serializers.UUIDField(required=False)
 

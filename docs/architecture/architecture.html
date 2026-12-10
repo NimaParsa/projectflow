@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>ProjectFlow PMIS — ساختار کل برنامه</title>
+<style>
+@font-face{font-family:V;src:url(Vazirmatn-Regular.ttf)}@font-face{font-family:V;src:url(Vazirmatn-Bold.ttf);font-weight:bold}
+*{box-sizing:border-box}body{margin:0;background:#f4f6f9;font-family:V,sans-serif;color:#1f2937;width:1800px;padding:28px}
+h1{margin:0 0 4px;font-size:30px;color:#0f3b66}.sub{color:#556;margin-bottom:18px;font-size:15px}
+.layer{border-radius:14px;padding:14px 16px;margin-bottom:14px;position:relative}
+.layer>.t{font-weight:bold;font-size:17px;margin-bottom:10px;display:flex;gap:10px;align-items:baseline}
+.layer>.t small{font-weight:normal;color:#555;font-size:13px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.b{background:#fff;border-radius:10px;padding:8px 12px;border:1px solid #d0d7e2;font-size:13.5px;min-width:150px;flex:1}
+.b b{display:block;font-size:14.5px;margin-bottom:2px}.b span{color:#566;font-size:12px;direction:ltr;unicode-bidi:plaintext;display:block}
+.users{background:#e8f1ff;border:2px solid #7aa7e8}.host{background:#fff4e5;border:2px solid #f0b35a}
+.fe{background:#eaf8ef;border:2px solid #66bb85}.api{background:#f1ecff;border:2px solid #9b86e0}
+.mod{background:#eef6fb;border:2px solid #5fa6cf}.core{background:#fdeef0;border:2px solid #e08a97}.data{background:#ececec;border:2px solid #8a8f99}
+.arrow{text-align:center;color:#4a5568;font-size:22px;line-height:1;margin:-6px 0 8px}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.side{display:grid;grid-template-columns:3fr 1fr;gap:14px}
+.flow{font-size:13px;background:#fff;border-radius:10px;border:1px dashed #9aa5b4;padding:10px 12px;line-height:1.9}
+.k{display:inline-block;background:#0f3b66;color:#fff;border-radius:6px;padding:0 7px;margin:0 2px;font-size:12px;direction:ltr}
+.foot{display:flex;gap:14px}.foot .layer{flex:1}
+</style></head><body>
+<h1>ProjectFlow PMIS — ساختار کل برنامه</h1>
+<div class="sub">سامانه اطلاعات مدیریت پروژه‌های EPC · نسخه 1.0 (فاز ۰ تا ۸) · Django 5.2 + DRF · React/TypeScript/Ant Design · MariaDB · مونولیت ماژولار با Outbox</div>
+
+<div class="layer users"><div class="t">۱. کاربران <small>(نقش‌ها در هر پروژه جدا تعریف می‌شوند — ۱۳ نقش سیستمی + نقش اختصاصی)</small></div>
+<div class="row">
+<div class="b"><b>مدیر سیستم</b><span>superuser — Users, System status, admin</span></div>
+<div class="b"><b>مدیر پروژه / کنترل مدارک</b><span>project_manager, document_controller</span></div>
+<div class="b"><b>مهندسان و سرپرست دیسیپلین</b><span>engineer, discipline_lead, engineering_manager</span></div>
+<div class="b"><b>کارفرما / مشاور (بازبین)</b><span>reviewer, approver (owner, PMC)</span></div>
+<div class="b"><b>تدارکات</b><span>procurement_manager / engineer</span></div>
+<div class="b"><b>هماهنگ‌کننده TQ</b><span>tq_coordinator</span></div>
+<div class="b"><b>فروشنده (فقط داده شرکت خودش)</b><span>vendor_document_controller</span></div>
+</div></div>
+<div class="arrow">⬇ مرورگر — HTTPS</div>
+
+<div class="side">
+<div>
+<div class="layer host"><div class="t">۲. میزبانی <small>(cPanel اشتراکی)</small></div>
+<div class="row">
+<div class="b"><b>Apache + SSL (AutoSSL)</b><span>pmis.example.com</span></div>
+<div class="b"><b>Phusion Passenger</b><span>Setup Python App → passenger_wsgi.py</span></div>
+<div class="b"><b>Cron Jobs</b><span>*/5 run_periodic · 02:30 backup_data</span></div>
+<div class="b"><b>تنظیمات</b><span>backend/.env → config.settings.cpanel</span></div>
+</div></div>
+<div class="arrow">⬇</div>
+<div class="layer fe"><div class="t">۳. لایه نمایش — فرانت‌اند React <small>(ساخته‌شده در frontend_dist، توسط WhiteNoise سرو می‌شود؛ هر صفحه جدا بارگذاری می‌شود)</small></div>
+<div class="grid">
+<div class="b"><b>داشبورد</b><span>S-curve, KPI, ECharts</span></div>
+<div class="b"><b>MDR و مدرک</b><span>/mdr, revisions, files, import</span></div>
+<div class="b"><b>ترنسمیتال</b><span>/transmittals, wizard, PDF</span></div>
+<div class="b"><b>کامنت‌ها</b><span>/comments, comment sheets</span></div>
+<div class="b"><b>پرسش فنی TQ</b><span>/tq register + details</span></div>
+<div class="b"><b>کارهای من</b><span>/tasks (workflow)</span></div>
+<div class="b"><b>تدارکات</b><span>/procurement: MTO, MR, PO, VDRL</span></div>
+<div class="b"><b>گزارش‌ها</b><span>/reports: 21 reports, Final Book</span></div>
+<div class="b"><b>پروژه/شرکت/کاربر</b><span>/projects, /companies, /users</span></div>
+<div class="b"><b>ممیزی و وضعیت سیستم</b><span>/audit, /system</span></div>
+</div>
+<div style="font-size:12.5px;margin-top:8px;color:#355">فارسی/انگلیسی · راست‌چین/چپ‌چین · تقویم شمسی/میلادی · حالت تیره · توکن JWT · کتابخانه‌ها: Ant Design, React Query, Zustand, ECharts</div>
+</div>
+<div class="arrow">⬇ REST/JSON — /api/v1/projects/{id}/…  (JWT)</div>
+<div class="layer api"><div class="t">۴. لایه API — Django REST Framework <small>(هر درخواست: احراز هویت → دسترسی پروژه → جداسازی شرکت)</small></div>
+<div class="row">
+<div class="b"><b>Views / Serializers</b><span>validation, OpenAPI /api/docs/</span></div>
+<div class="b"><b>Policy (RBAC)</b><span>User → Membership → Role → Permission</span></div>
+<div class="b"><b>Selectors</b><span>vendors see only their company</span></div>
+<div class="b"><b>Django admin</b><span>/admin/</span></div>
+</div></div>
+<div class="arrow">⬇</div>
+<div class="layer mod"><div class="t">۵. لایه کاربرد و دامنه — ماژول‌ها <small>(backend/apps/… · هر عملیات: یک تراکنش + ثبت ممیزی + رویداد Outbox)</small></div>
+<div class="grid">
+<div class="b"><b>accounts</b><span>users, JWT, preferences</span></div>
+<div class="b"><b>organizations</b><span>companies</span></div>
+<div class="b"><b>projects</b><span>projects, members, roles</span></div>
+<div class="b"><b>engineering (فاز ۲)</b><span>MDR, revisions, status, numbering, files</span></div>
+<div class="b"><b>transmittals (فاز ۳)</b><span>TR, distribution, PDF</span></div>
+<div class="b"><b>comments (فاز ۳)</b><span>sheets, resolution</span></div>
+<div class="b"><b>workflow (فاز ۴)</b><span>definitions, tasks, SLA</span></div>
+<div class="b"><b>procurement (فاز ۵)</b><span>MTO, MR, PO, VDRL</span></div>
+<div class="b"><b>tq (فاز ۶)</b><span>TQ, responses, overdue</span></div>
+<div class="b"><b>reports (فاز ۷)</b><span>dashboard, S-curve, exports, Final Book</span></div>
+</div></div>
+<div class="arrow">⬇</div>
+<div class="layer core"><div class="t">۶. هسته مشترک <small>(زیرساخت داخلی)</small></div>
+<div class="row">
+<div class="b"><b>smartcore (Outbox)</b><span>events → consumers, retry, dead</span></div>
+<div class="b"><b>notifications</b><span>bell + e-mail (fa/en)</span></div>
+<div class="b"><b>audit</b><span>append-only log</span></div>
+<div class="b"><b>core (فاز ۸)</b><span>health, pmis_doctor, backup, SPA</span></div>
+<div class="b"><b>Celery</b><span>cPanel: inline (eager) + cron</span></div>
+</div></div>
+</div>
+<div>
+<div class="flow"><b>جریان نمونه: ارسال مدرک برای بازبینی</b><br>
+۱. مهندس ویرایش را <span class="k">submit</span> می‌کند<br>
+۲. engineering در یک تراکنش وضعیت را ذخیره، ممیزی را ثبت و رویداد <span class="k">document.revision.submitted</span> را در Outbox می‌نویسد<br>
+۳. dispatcher رویداد را به مصرف‌کننده‌ها می‌دهد: workflow کار بازبینی می‌سازد، notifications زنگ/ایمیل می‌فرستد، procurement وضعیت VDRL را به‌روز می‌کند<br>
+۴. بازبین در «کارهای من» نتیجه می‌دهد؛ بدترین نتیجه بازبینی موازی ملاک است و وضعیت مدرک تغییر می‌کند<br>
+۵. ترنسمیتال با شماره TR-001 صادر و PDF ساخته می‌شود؛ کامنت‌ها در کامنت‌شیت می‌آیند<br>
+۶. هر ۵ دقیقه cron <span class="k">run_periodic</span>: یادآوری/تأخیر/ارجاع، TQ و تدارکات عقب‌افتاده، صف Final Book
+</div>
+<br>
+<div class="flow"><b>جریان TQ (فاز ۶)</b><br>
+پیش‌نویس ← ارسال ← ارجاع ← در حال بررسی ← پاسخ (رسمی) ← بستن<br>
+پاسخ ← درخواست توضیح ← پاسخ دوباره · بسته ← بازگشایی (با دلیل)<br>
+مهلت پاسخ پیش‌فرض بر اساس اولویت · اعلان تأخیر خودکار
+</div>
+<br>
+<div class="flow"><b>پیشرفت و منحنی S (فاز ۷)</b><br>
+پیشرفت مدرک = درصد وضعیت فعلی (IFC ۱۰٪، IFA ۴۰٪، AFC ۹۵٪، AB ۱۰۰٪)<br>
+پیشرفت مهندسی = Σ(وزن × پیشرفت) ÷ Σ وزن<br>
+منحنی S ماهانه: برنامه (تاریخ برنامه)، پیش‌بینی، واقعی (تاریخچه وضعیت‌ها)
+</div>
+<br>
+<div class="flow"><b>سایر روش‌های نصب</b><br>
+• Docker Compose: nginx + gunicorn + Celery worker/beat + Redis + MariaDB<br>
+• ویندوز بدون Docker: nginx + MariaDB + run_periodic --loop<br>
+• cPanel: Passenger + MariaDB + cron (همین نمودار)
+</div>
+</div>
+</div>
+<div class="arrow">⬇</div>
+<div class="foot">
+<div class="layer data"><div class="t">۷. داده‌ها</div><div class="row">
+<div class="b"><b>MariaDB ≥ 10.6 (utf8mb4)</b><span>CPUSER_pmis · PyMySQL / mysqlclient</span></div>
+<div class="b"><b>فایل‌های پیوست</b><span>~/pmis_files (outside public_html, SHA-256)</span></div>
+<div class="b"><b>کش فایلی</b><span>~/pmis_cache</span></div>
+<div class="b"><b>پشتیبان</b><span>~/pmis_backups (db + files zip)</span></div>
+<div class="b"><b>لاگ</b><span>~/pmis_logs/app.log</span></div>
+</div></div>
+</div>
+</body></html>

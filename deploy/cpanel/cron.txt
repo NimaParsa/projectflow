@@ -1,0 +1,5 @@
+# cPanel -> Cron Jobs. Replace CPUSER and the Python version folder (3.12) with yours.
+# 1) Every 5 minutes: outbox events, workflow SLA reminders/escalations, TQ / procurement overdue checks, e-mail retries, Final Book queue
+*/5 * * * * cd /home/CPUSER/pmis/backend && /home/CPUSER/virtualenv/pmis/backend/3.12/bin/python manage.py run_periodic >/dev/null 2>&1
+# 2) Every night at 02:30: backup of database + uploaded files (keeps 14)
+30 2 * * * cd /home/CPUSER/pmis/backend && /home/CPUSER/virtualenv/pmis/backend/3.12/bin/python manage.py backup_data --keep 14 >> /home/CPUSER/pmis_logs/backup.log 2>&1

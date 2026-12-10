@@ -1,0 +1,14 @@
+# Shared hosting (cPanel) without a C compiler: PyMySQL replaces mysqlclient, no Redis/gunicorn needed.
+Django>=5.2,<5.3
+djangorestframework>=3.16
+djangorestframework-simplejwt>=5.5
+PyMySQL>=1.1
+celery>=5.4
+django-storages>=1.14
+drf-spectacular>=0.28
+django-filter>=24.3
+django-cors-headers>=4.6
+django-environ>=0.12
+openpyxl>=3.1
+whitenoise>=6.8
+weasyprint>=66

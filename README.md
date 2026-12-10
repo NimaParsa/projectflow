@@ -2,6 +2,9 @@
 
 Project Management Information System for industrial EPC projects (Django + DRF, React + TypeScript + Ant Design, MariaDB, Redis, Celery).
 
+## Deploy on cPanel shared hosting (MariaDB)
+Persian step-by-step guide: `docs/guides/راهنمای-نصب-روی-cPanel.txt`. Files: `backend/passenger_wsgi.py`, `backend/config/settings/cpanel.py`, `backend/requirements/cpanel.txt`, `deploy/cpanel/` (env example, cron lines, `build-release.sh` builds the upload zip). Architecture diagram: `docs/architecture/architecture.png`.
+
 ## Run with Docker
     cp .env.example .env      # edit every value
     docker compose up --build
@@ -62,3 +65,8 @@ Projects created before Phase 3 receive the transmittal purposes and the transmi
   - Windows without Redis (`config.settings.local_windows`): keep `python manage.py run_periodic --loop` running (second console or a scheduled task).
 - **E-mail (optional):** `NOTIFICATION_EMAIL_ENABLED=true`, `EMAIL_URL=smtp+tls://user:password@mail.example.com:587`, `DEFAULT_FROM_EMAIL`, `APP_BASE_URL=https://pmis.example.com` (links in e-mails).
 - **Procurement:** menu → Procurement (dashboard, materials & MTO with Excel import, packages, MR, PO & expediting, VDRL). Uses the `material.view/create/edit` permissions.
+
+## TQ, reports and operations (Phase 6-8)
+- **Technical queries:** menu → TQ. Due dates by priority (Project settings → TQ). Optional `tq_approval` workflow (activate in Project → Workflows).
+- **Dashboard / Reports:** menu → Dashboard (progress, S-curve) and Reports (21 reports, Excel / CSV / PDF, Final Book).
+- **Operations:** `python manage.py pmis_doctor` (health check, also menu → System status for superusers), `backup_data [--keep 14]`, `verify_attachments`, `benchmark_mdr`.

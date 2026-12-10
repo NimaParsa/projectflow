@@ -33,12 +33,15 @@ INSTALLED_APPS = [
     "apps.notifications",
     "apps.workflow",
     "apps.procurement",
+    "apps.tq",
+    "apps.reports",
     "apps.audit",
 ]
 
 MIDDLEWARE = [
     "corsheaders.middleware.CorsMiddleware",
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -90,7 +93,15 @@ TIME_ZONE = "UTC"
 USE_I18N = True
 USE_TZ = True
 STATIC_URL = "static/"
-STATIC_ROOT = BASE_DIR / "staticfiles"
+STATIC_ROOT = env("STATIC_ROOT", default=str(BASE_DIR / "staticfiles"))
+# Optional: serve the built React app (frontend/dist) from Django itself - used on cPanel/shared hosting where there is no
+# separate web server config. Empty = the frontend is served by nginx (Docker / Windows setups).
+FRONTEND_DIST = env("FRONTEND_DIST", default="")
+WHITENOISE_ROOT = FRONTEND_DIST or None
+WHITENOISE_MAX_AGE = 3600
+SECURE_REFERRER_POLICY = "same-origin"
+X_FRAME_OPTIONS = "DENY"
+APP_VERSION = "1.0.0"
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework_simplejwt.authentication.JWTAuthentication"],

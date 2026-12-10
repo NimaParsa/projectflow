@@ -14,3 +14,4 @@ openpyxl>=3.1
 gunicorn>=23.0
 uvicorn-worker>=0.3
 weasyprint>=66
+whitenoise>=6.8

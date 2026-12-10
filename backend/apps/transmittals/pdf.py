@@ -58,7 +58,14 @@ def context(transmittal, snap):
 
 
 def render_pdf(transmittal, snap):
-    from weasyprint import HTML  # imported lazily: heavy native dependency, only needed here
-
+    from apps.core.exceptions import DomainError
+    try:
+        from weasyprint import HTML  # imported lazily: heavy native dependency, only needed here
+    except Exception as e:  # pragma: no cover - host without Pango (e.g. some shared hosts / Windows without GTK)
+        raise DomainError("PDF output is not available on this server (WeasyPrint/Pango missing).", code="PDF_UNAVAILABLE", status_code=503,
+                          details={"pdf": [str(e)[:200]]})
     html = render_to_string("transmittals/transmittal.html", context(transmittal, snap))
-    return HTML(string=html, base_url=str(FONT_DIR)).write_pdf()
+    try:
+        return HTML(string=html, base_url=str(FONT_DIR)).write_pdf()
+    except OSError as e:  # pragma: no cover
+        raise DomainError("PDF output is not available on this server.", code="PDF_UNAVAILABLE", status_code=503, details={"pdf": [str(e)[:200]]})
