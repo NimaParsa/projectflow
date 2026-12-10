@@ -130,6 +130,8 @@
   بررسی: فایل /home/CPUSER/pmis/backend/manage.py و /home/CPUSER/pmis/frontend_dist/index.html وجود داشته باشند.
 
   هشدار امنیتی: هیچ‌کدام از این پوشه‌ها نباید داخل public_html باشند.
+  همچنین نباید داخل پوشهٔ Document Root ساب‌دامین (مثلاً /home/CPUSER/pmis.example.com) باشند؛
+  آن پوشه از اینترنت قابل دسترسی است.
 
 
 ---------------------------------------------------------------------
@@ -179,6 +181,13 @@
        pip install -r requirements/cpanel.txt
 
      چند دقیقه طول می‌کشد. در پایان باید «Successfully installed ...» ببینید.
+
+  4) مطمئن شوید manage.py از تنظیمات cPanel استفاده می‌کند (در فایل zip نسخه‌های جدید از قبل درست است):
+
+       sed -i 's/config.settings.dev/config.settings.cpanel/' manage.py
+       grep settings manage.py
+
+     خروجی باید config.settings.cpanel را نشان دهد. بدون این، خطای «Did you install mysqlclient?» می‌گیرید.
 
   توضیح: فایل requirements/cpanel.txt به جای mysqlclient از PyMySQL استفاده می‌کند تا روی هاست
   اشتراکی (که کامپایلر C ندارد) بدون خطا نصب شود. لازم نیست کاری بکنید؛ خودکار انتخاب می‌شود.
